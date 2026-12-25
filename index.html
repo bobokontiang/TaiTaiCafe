@@ -20,15 +20,15 @@
   --ivory: #FAF2E5;
   --sand: #CFC0A7;
   --taupe: #9A876E;
-  --glass: rgba(38, 27, 16, 0.22);
-  --glass-elev: rgba(48, 34, 20, 0.30);
-  --glass-deep: rgba(20, 14, 9, 0.36);
+  --glass: rgba(38, 27, 16, 0.28);
+  --glass-elev: rgba(48, 34, 20, 0.38);
+  --glass-deep: rgba(20, 14, 9, 0.44);
   --rim-top: rgba(255, 240, 210, 0.38);
   --rim-side: rgba(255, 224, 168, 0.18);
   --rim-bot: rgba(255, 216, 150, 0.08);
-  --shadow-lg: 0 28px 68px -18px rgba(0, 0, 0, 0.72), 0 8px 24px rgba(0, 0, 0, 0.36);
-  --shadow-md: 0 18px 42px -14px rgba(0, 0, 0, 0.56), 0 4px 14px rgba(0, 0, 0, 0.26);
-  --shadow-sm: 0 8px 22px -6px rgba(0, 0, 0, 0.44);
+  --shadow-lg: 0 24px 56px -18px rgba(0, 0, 0, 0.72), 0 8px 20px rgba(0, 0, 0, 0.34);
+  --shadow-md: 0 14px 34px -14px rgba(0, 0, 0, 0.56), 0 4px 12px rgba(0, 0, 0, 0.24);
+  --shadow-sm: 0 8px 18px -6px rgba(0, 0, 0, 0.42);
   --spring: cubic-bezier(0.22, 1, 0.36, 1);
   --spring-bounce: cubic-bezier(0.34, 1.48, 0.64, 1);
   --spring-ios: cubic-bezier(0.28, 1.28, 0.42, 1);
@@ -42,6 +42,9 @@
   --r-pill: 999px;
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-t: env(safe-area-inset-top, 0px);
+  --blur-chrome: 20px;
+  --blur-modal: 22px;
+  --blur-backdrop: 8px;
 }
 
 *, *::before, *::after {
@@ -67,13 +70,14 @@ body {
     linear-gradient(180deg, #16100A 0%, #100B07 45%, #0B0805 100%);
   color: var(--ivory);
   -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
+  text-rendering: optimizeSpeed;
   overflow-x: clip;
   line-height: 1.5;
 }
 
 body.modal-open {
   overflow: hidden;
+  touch-action: none;
 }
 
 button, input, select {
@@ -92,79 +96,95 @@ img {
   max-width: 100%;
 }
 
+/* Zero-blur GPU ambient orbs: pre-softened radial gradients instead of filter:blur(84px) */
 .ambient-layer {
   position: fixed;
   inset: 0;
   z-index: 0;
   pointer-events: none;
   overflow: hidden;
-  transform: translateZ(0);
+  contain: strict;
+  transform: translate3d(0, 0, 0);
+}
+
+.orb-wrap {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
 }
 
 .orb {
   position: absolute;
   border-radius: 50%;
-  filter: blur(84px);
-  will-change: transform;
-  opacity: 0.48;
+  opacity: 0.68;
   backface-visibility: hidden;
+  transform: translate3d(0, 0, 0);
 }
 
 .orb-1 {
-  width: 54vmax;
-  height: 54vmax;
-  top: -22vmax;
-  left: -14vmax;
-  background: radial-gradient(circle, rgba(242, 174, 62, 0.40), rgba(155, 90, 20, 0.10) 58%, transparent 74%);
+  width: 68vmax;
+  height: 68vmax;
+  top: -26vmax;
+  left: -18vmax;
+  background: radial-gradient(circle, rgba(242, 174, 62, 0.26) 0%, rgba(190, 114, 24, 0.12) 32%, rgba(120, 68, 14, 0.03) 56%, transparent 72%);
   animation: driftA 24s ease-in-out infinite alternate;
 }
 
 .orb-2 {
-  width: 48vmax;
-  height: 48vmax;
-  top: 16vmax;
-  right: -16vmax;
-  background: radial-gradient(circle, rgba(214, 134, 34, 0.34), rgba(120, 64, 14, 0.08) 60%, transparent 74%);
+  width: 62vmax;
+  height: 62vmax;
+  top: 10vmax;
+  right: -20vmax;
+  background: radial-gradient(circle, rgba(214, 134, 34, 0.22) 0%, rgba(155, 86, 18, 0.10) 34%, rgba(100, 52, 10, 0.025) 58%, transparent 72%);
   animation: driftB 28s ease-in-out infinite alternate;
 }
 
 .orb-3 {
-  width: 50vmax;
-  height: 50vmax;
-  bottom: -24vmax;
-  left: 20vmax;
-  background: radial-gradient(circle, rgba(188, 112, 26, 0.30), rgba(102, 54, 12, 0.06) 60%, transparent 74%);
+  width: 66vmax;
+  height: 66vmax;
+  bottom: -28vmax;
+  left: 16vmax;
+  background: radial-gradient(circle, rgba(188, 112, 26, 0.20) 0%, rgba(130, 72, 14, 0.09) 34%, transparent 68%);
   animation: driftC 32s ease-in-out infinite alternate;
 }
 
+/* Pre-rasterized grain texture via tiny canvas data URI (no live SVG feTurbulence filter cost) */
 .grain {
   position: fixed;
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  opacity: 0.026;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  background-size: 180px 180px;
+  opacity: 0.024;
+  contain: strict;
+  background-repeat: repeat;
+  background-size: 128px 128px;
 }
 
-/* GPU-accelerated 120Hz cursor aura (uses transform3d only) */
+/* GPU-accelerated 120Hz cursor aura (desktop fine-pointer only) */
 #cursor-aura {
+  display: none;
   position: fixed;
   top: 0;
   left: 0;
-  width: 480px;
-  height: 480px;
-  margin-top: -240px;
-  margin-left: -240px;
+  width: 440px;
+  height: 440px;
+  margin-top: -220px;
+  margin-left: -220px;
   border-radius: 50%;
   pointer-events: none;
   z-index: 1;
   transform: translate3d(-999px, -999px, 0);
   background: radial-gradient(circle, rgba(255, 224, 152, 0.055) 0%, rgba(226, 162, 58, 0.022) 42%, transparent 72%);
   opacity: 0;
-  transition: opacity 0.45s var(--ease-io);
-  will-change: transform, opacity;
+  transition: opacity 0.4s var(--ease-io);
   backface-visibility: hidden;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  #cursor-aura {
+    display: block;
+  }
 }
 
 #global-wave-layer {
@@ -173,7 +193,7 @@ img {
   z-index: 2;
   pointer-events: none;
   overflow: hidden;
-  transform: translateZ(0);
+  contain: strict;
 }
 
 .ambient-wave {
@@ -184,23 +204,23 @@ img {
   transform: translate3d(-50%, -50%, 0) scale(0.3);
   background: radial-gradient(circle, rgba(255, 238, 200, 0.14) 0%, rgba(242, 194, 102, 0.05) 45%, transparent 74%);
   border: 1px solid rgba(255, 238, 196, 0.14);
-  animation: ambientSpread 0.92s var(--ease-ripple) forwards;
+  animation: ambientSpread 0.85s var(--ease-ripple) forwards;
   will-change: transform, opacity;
 }
 
 @keyframes driftA {
   from { transform: translate3d(0, 0, 0) scale(1); }
-  to { transform: translate3d(5vw, 4vh, 0) scale(1.08); }
+  to { transform: translate3d(4vw, 3vh, 0) scale(1.06); }
 }
 
 @keyframes driftB {
-  from { transform: translate3d(0, 0, 0) scale(1.04); }
-  to { transform: translate3d(-4vw, 6vh, 0) scale(0.95); }
+  from { transform: translate3d(0, 0, 0) scale(1.03); }
+  to { transform: translate3d(-3.5vw, 5vh, 0) scale(0.96); }
 }
 
 @keyframes driftC {
   from { transform: translate3d(0, 0, 0) scale(0.98); }
-  to { transform: translate3d(-3vw, -5vh, 0) scale(1.06); }
+  to { transform: translate3d(-2.5vw, -4vh, 0) scale(1.05); }
 }
 
 @keyframes ambientSpread {
@@ -209,25 +229,23 @@ img {
   100% { transform: translate3d(-50%, -50%, 0) scale(10.8); opacity: 0; }
 }
 
-/* Heightened translucent liquid-glass material */
+/* Optimized liquid-glass material:
+   - True backdrop-filter reserved for floating chrome (.glass-chrome)
+   - High-fidelity fake-frosted specular glass (.glass-surface) for cards/panels = 120Hz locked scroll */
 .glass-surface {
   position: relative;
   background: linear-gradient(
     145deg,
-    rgba(255, 236, 204, 0.10) 0%,
-    rgba(48, 34, 20, 0.22) 38%,
-    rgba(22, 15, 9, 0.28) 100%
+    rgba(255, 236, 204, 0.115) 0%,
+    rgba(52, 36, 21, 0.56) 40%,
+    rgba(22, 15, 9, 0.68) 100%
   );
-  -webkit-backdrop-filter: blur(34px) saturate(195%) brightness(1.08);
-  backdrop-filter: blur(34px) saturate(195%) brightness(1.08);
-  border: 1px solid rgba(255, 234, 194, 0.22);
+  border: 1px solid rgba(255, 234, 194, 0.21);
   box-shadow:
     var(--shadow-md),
-    inset 0 1px 0 rgba(255, 246, 226, 0.38),
-    inset 1px 0 0 rgba(255, 236, 198, 0.16),
-    inset 0 -1px 0 rgba(255, 224, 170, 0.08),
-    inset 0 0 24px rgba(255, 224, 166, 0.03);
-  transform: translateZ(0);
+    inset 0 1px 0 rgba(255, 246, 226, 0.34),
+    inset 1px 0 0 rgba(255, 236, 198, 0.14),
+    inset 0 -1px 0 rgba(255, 224, 170, 0.08);
 }
 
 .glass-surface::before {
@@ -238,43 +256,56 @@ img {
   pointer-events: none;
   background: linear-gradient(
     165deg,
-    rgba(255, 248, 232, 0.15) 0%,
-    rgba(255, 234, 194, 0.04) 28%,
-    transparent 52%,
-    rgba(255, 220, 156, 0.04) 100%
+    rgba(255, 248, 232, 0.12) 0%,
+    rgba(255, 234, 194, 0.03) 30%,
+    transparent 54%,
+    rgba(255, 220, 156, 0.035) 100%
   );
   z-index: 0;
 }
 
-/* Soft, transparent, bouncy hover/tap spotlight */
+/* True frosted backdrop only on persistent chrome / floating bars */
+.glass-chrome {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 236, 204, 0.11) 0%,
+    rgba(42, 30, 18, 0.42) 42%,
+    rgba(20, 14, 9, 0.52) 100%
+  );
+  -webkit-backdrop-filter: blur(var(--blur-chrome)) saturate(165%);
+  backdrop-filter: blur(var(--blur-chrome)) saturate(165%);
+}
+
+/* Lightweight spotlight hover/tap */
 .spot-host {
   position: relative;
   overflow: hidden;
   --mx: 50%;
   --my: 50%;
   --spot-o: 0;
-  --spot-s: 0.92;
+  --spot-s: 0.94;
 }
 
-.spot-host::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  opacity: var(--spot-o);
-  transform: scale(var(--spot-s));
-  transition:
-    opacity 0.48s var(--ease-io),
-    transform 0.52s var(--spring-bounce);
-  background: radial-gradient(
-    320px circle at var(--mx) var(--my),
-    rgba(255, 244, 220, 0.115) 0%,
-    rgba(246, 206, 128, 0.042) 38%,
-    transparent 70%
-  );
-  z-index: 2;
-  will-change: opacity, transform;
+@media (hover: hover) and (pointer: fine) {
+  .spot-host::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: var(--spot-o);
+    transform: scale(var(--spot-s));
+    transition:
+      opacity 0.36s var(--ease-io),
+      transform 0.42s var(--spring-bounce);
+    background: radial-gradient(
+      280px circle at var(--mx) var(--my),
+      rgba(255, 244, 220, 0.11) 0%,
+      rgba(246, 206, 128, 0.04) 40%,
+      transparent 70%
+    );
+    z-index: 2;
+  }
 }
 
 .liquid-ripple {
@@ -282,39 +313,38 @@ img {
   border-radius: 50%;
   pointer-events: none;
   z-index: 5;
-  transform: translate3d(-50%, -50%, 0) scale(0);
+  transform: translate3d(-50%, -50%, 0) scale(0.06);
   background: radial-gradient(
     circle,
-    rgba(255, 246, 226, 0.18) 0%,
-    rgba(246, 200, 114, 0.075) 40%,
-    rgba(218, 152, 48, 0.025) 64%,
+    rgba(255, 246, 226, 0.20) 0%,
+    rgba(246, 200, 114, 0.08) 42%,
+    rgba(218, 152, 48, 0.025) 66%,
     transparent 78%
   );
   box-shadow: 0 0 0 1px rgba(255, 240, 206, 0.16) inset;
-  animation: liquidWave 0.86s var(--ease-ripple) forwards;
+  animation: liquidWave 0.72s var(--ease-ripple) forwards;
   will-change: transform, opacity;
 }
 
 @keyframes liquidWave {
   0% { transform: translate3d(-50%, -50%, 0) scale(0.06); opacity: 0.78; }
-  38% { transform: translate3d(-50%, -50%, 0) scale(0.76); opacity: 0.42; }
-  68% { transform: translate3d(-50%, -50%, 0) scale(1.02); opacity: 0.18; }
-  100% { transform: translate3d(-50%, -50%, 0) scale(1.18); opacity: 0; }
+  40% { transform: translate3d(-50%, -50%, 0) scale(0.76); opacity: 0.42; }
+  72% { transform: translate3d(-50%, -50%, 0) scale(1.02); opacity: 0.16; }
+  100% { transform: translate3d(-50%, -50%, 0) scale(1.16); opacity: 0; }
 }
 
+/* Removed permanent will-change from .pressable to eliminate VRAM layer bloat */
 .pressable {
   transition:
-    transform 0.40s var(--spring-bounce),
-    background 0.30s var(--ease-io),
-    border-color 0.30s var(--ease-io),
-    box-shadow 0.36s var(--ease-io),
-    color 0.24s var(--ease-io);
-  will-change: transform;
+    transform 0.34s var(--spring-bounce),
+    background-color 0.24s var(--ease-io),
+    border-color 0.24s var(--ease-io),
+    color 0.2s var(--ease-io);
 }
 
 .pressable:active {
-  transform: scale(0.952);
-  transition-duration: 0.11s;
+  transform: scale(0.955);
+  transition-duration: 0.10s;
   transition-timing-function: var(--ease-io);
 }
 
@@ -332,6 +362,7 @@ img {
   top: calc(10px + var(--safe-t));
   z-index: 40;
   margin-bottom: clamp(16px, 2.5vw, 26px);
+  transform: translate3d(0, 0, 0);
 }
 
 .top-nav {
@@ -341,14 +372,18 @@ img {
   gap: 12px;
   padding: 9px 14px 9px 16px;
   border-radius: var(--r-pill);
-  transition: padding 0.38s var(--spring), background 0.38s var(--ease-io), box-shadow 0.38s var(--ease-io), border-color 0.38s var(--ease-io);
+  transition:
+    padding 0.32s var(--spring),
+    background-color 0.32s var(--ease-io),
+    box-shadow 0.32s var(--ease-io),
+    border-color 0.32s var(--ease-io);
 }
 
 .top-nav.condensed {
   padding: 7px 12px 7px 14px;
-  background: linear-gradient(145deg, rgba(255, 236, 204, 0.12) 0%, rgba(36, 25, 14, 0.40) 100%);
+  background: linear-gradient(145deg, rgba(255, 236, 204, 0.13) 0%, rgba(34, 24, 14, 0.62) 100%);
   border-color: rgba(255, 236, 198, 0.28);
-  box-shadow: 0 20px 46px -12px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 246, 224, 0.42);
+  box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 246, 224, 0.40);
 }
 
 .brand {
@@ -370,7 +405,7 @@ img {
   place-items: center;
   background: linear-gradient(145deg, rgba(246, 198, 98, 0.28), rgba(164, 96, 20, 0.34));
   border: 1px solid rgba(255, 232, 180, 0.38);
-  box-shadow: inset 0 1px 0 rgba(255, 248, 226, 0.50), 0 6px 16px -4px rgba(0, 0, 0, 0.45);
+  box-shadow: inset 0 1px 0 rgba(255, 248, 226, 0.50), 0 6px 14px -4px rgba(0, 0, 0, 0.45);
   flex-shrink: 0;
 }
 
@@ -400,7 +435,7 @@ img {
   align-items: center;
   padding: 4px;
   border-radius: var(--r-pill);
-  background: rgba(16, 11, 7, 0.24);
+  background: rgba(16, 11, 7, 0.34);
   border: 1px solid rgba(255, 234, 194, 0.16);
   box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 242, 214, 0.14);
 }
@@ -413,10 +448,10 @@ img {
   border-radius: var(--r-pill);
   background: linear-gradient(145deg, rgba(255, 236, 196, 0.24) 0%, rgba(229, 166, 59, 0.22) 100%);
   border: 1px solid rgba(255, 238, 198, 0.40);
-  box-shadow: 0 4px 14px -2px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 248, 228, 0.52);
+  box-shadow: 0 4px 12px -2px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 248, 228, 0.52);
   pointer-events: none;
   z-index: 1;
-  transition: transform 0.48s var(--spring-ios), width 0.48s var(--spring-ios);
+  transition: transform 0.44s var(--spring-ios), width 0.44s var(--spring-ios);
   will-change: transform, width;
 }
 
@@ -460,9 +495,9 @@ img {
   font-size: 12.5px;
   font-weight: 500;
   color: var(--ivory);
-  background: rgba(20, 14, 9, 0.26);
+  background: rgba(20, 14, 9, 0.36);
   border: 1px solid rgba(255, 232, 186, 0.18);
-  box-shadow: inset 0 1px 0 rgba(255, 244, 218, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 244, 218, 0.20);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
@@ -473,19 +508,19 @@ img {
   border-radius: 50%;
   flex-shrink: 0;
   background: #84D97D;
-  box-shadow: 0 0 10px rgba(132, 217, 125, 0.85);
+  box-shadow: 0 0 8px rgba(132, 217, 125, 0.8);
   animation: pulseDot 2.4s ease-in-out infinite;
 }
 
 .status-dot.closed {
   background: #D98B5A;
-  box-shadow: 0 0 10px rgba(217, 139, 90, 0.72);
+  box-shadow: 0 0 8px rgba(217, 139, 90, 0.65);
   animation: none;
 }
 
 @keyframes pulseDot {
   0%, 100% { transform: scale(1); opacity: 1; }
-  50% { transform: scale(1.25); opacity: 0.72; }
+  50% { transform: scale(1.22); opacity: 0.72; }
 }
 
 /* Multi-Page Stage & Transitions */
@@ -496,7 +531,6 @@ img {
 
 .page-view {
   display: none;
-  will-change: transform, opacity;
   transform-origin: center top;
 }
 
@@ -506,12 +540,14 @@ img {
 
 .page-view.enter-right {
   display: block;
-  animation: pageEnterRight 0.52s var(--spring-ios) forwards;
+  animation: pageEnterRight 0.40s var(--spring-ios) forwards;
+  will-change: transform, opacity;
 }
 
 .page-view.enter-left {
   display: block;
-  animation: pageEnterLeft 0.52s var(--spring-ios) forwards;
+  animation: pageEnterLeft 0.40s var(--spring-ios) forwards;
+  will-change: transform, opacity;
 }
 
 .page-view.exit-left {
@@ -520,7 +556,8 @@ img {
   inset: 0 0 auto 0;
   width: 100%;
   pointer-events: none;
-  animation: pageExitLeft 0.30s var(--ease-io) forwards;
+  animation: pageExitLeft 0.24s var(--ease-io) forwards;
+  will-change: transform, opacity;
 }
 
 .page-view.exit-right {
@@ -529,27 +566,28 @@ img {
   inset: 0 0 auto 0;
   width: 100%;
   pointer-events: none;
-  animation: pageExitRight 0.30s var(--ease-io) forwards;
+  animation: pageExitRight 0.24s var(--ease-io) forwards;
+  will-change: transform, opacity;
 }
 
 @keyframes pageEnterRight {
-  0% { opacity: 0; transform: translate3d(38px, 8px, 0) scale(0.985); }
+  0% { opacity: 0; transform: translate3d(28px, 6px, 0) scale(0.99); }
   100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 
 @keyframes pageEnterLeft {
-  0% { opacity: 0; transform: translate3d(-38px, 8px, 0) scale(0.985); }
+  0% { opacity: 0; transform: translate3d(-28px, 6px, 0) scale(0.99); }
   100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 
 @keyframes pageExitLeft {
   0% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
-  100% { opacity: 0; transform: translate3d(-30px, 0, 0) scale(0.98); }
+  100% { opacity: 0; transform: translate3d(-22px, 0, 0) scale(0.985); }
 }
 
 @keyframes pageExitRight {
   0% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
-  100% { opacity: 0; transform: translate3d(30px, 0, 0) scale(0.98); }
+  100% { opacity: 0; transform: translate3d(22px, 0, 0) scale(0.985); }
 }
 
 /* Search Page Panel */
@@ -581,11 +619,9 @@ img {
   gap: 10px;
   padding: 12px 16px;
   border-radius: var(--r-pill);
-  background: rgba(16, 11, 7, 0.28);
-  -webkit-backdrop-filter: blur(22px);
-  backdrop-filter: blur(22px);
+  background: rgba(16, 11, 7, 0.50);
   border: 1px solid rgba(255, 234, 194, 0.22);
-  box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 246, 224, 0.20);
+  box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 246, 224, 0.18);
 }
 
 .search-input-row:focus-within {
@@ -656,7 +692,7 @@ img {
   gap: clamp(20px, 3.5vw, 44px);
   align-items: center;
   margin-bottom: clamp(20px, 3vw, 28px);
-  box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255, 246, 224, 0.38), inset 0 -1px 0 rgba(255, 224, 170, 0.08);
+  box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255, 246, 224, 0.36), inset 0 -1px 0 rgba(255, 224, 170, 0.08);
 }
 
 .hero-copy {
@@ -680,7 +716,7 @@ img {
   font-size: 12.5px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
-  box-shadow: inset 0 1px 0 rgba(255, 246, 220, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 246, 220, 0.24);
 }
 
 .hero-title {
@@ -717,11 +753,9 @@ img {
 .fact-chip {
   padding: 8px 14px;
   border-radius: 15px;
-  background: rgba(22, 15, 9, 0.28);
-  -webkit-backdrop-filter: blur(18px);
-  backdrop-filter: blur(18px);
+  background: rgba(22, 15, 9, 0.52);
   border: 1px solid rgba(255, 232, 186, 0.18);
-  box-shadow: inset 0 1px 0 rgba(255, 244, 214, 0.20);
+  box-shadow: inset 0 1px 0 rgba(255, 244, 214, 0.18);
   display: flex;
   flex-direction: column;
   gap: 1px;
@@ -754,16 +788,15 @@ img {
   color: #1D1206;
   background: linear-gradient(145deg, #F8D179 0%, #E09C2E 58%, #BC7418 100%);
   border: 1px solid rgba(255, 244, 214, 0.62);
-  box-shadow: 0 12px 28px -8px rgba(212, 142, 34, 0.48), inset 0 1px 0 rgba(255, 250, 232, 0.78), inset 0 -2px 0 rgba(120, 68, 12, 0.30);
+  box-shadow: 0 10px 24px -8px rgba(212, 142, 34, 0.48), inset 0 1px 0 rgba(255, 250, 232, 0.78), inset 0 -2px 0 rgba(120, 68, 12, 0.30);
   display: inline-flex;
   align-items: center;
   gap: 8px;
 }
 
 .btn-primary:hover {
-  box-shadow: 0 16px 34px -8px rgba(226, 156, 42, 0.62), inset 0 1px 0 rgba(255, 252, 240, 0.90);
   filter: brightness(1.04);
-  transform: translateY(-2px);
+  transform: translate3d(0, -2px, 0);
 }
 
 .btn-secondary {
@@ -772,20 +805,18 @@ img {
   font-size: 14.5px;
   font-weight: 500;
   color: var(--ivory);
-  background: rgba(255, 236, 200, 0.10);
-  -webkit-backdrop-filter: blur(18px);
-  backdrop-filter: blur(18px);
+  background: rgba(255, 236, 200, 0.12);
   border: 1px solid rgba(255, 234, 194, 0.24);
-  box-shadow: inset 0 1px 0 rgba(255, 246, 224, 0.30), var(--shadow-sm);
+  box-shadow: inset 0 1px 0 rgba(255, 246, 224, 0.28), var(--shadow-sm);
   display: inline-flex;
   align-items: center;
   gap: 8px;
 }
 
 .btn-secondary:hover {
-  background: rgba(242, 184, 72, 0.16);
+  background: rgba(242, 184, 72, 0.18);
   border-color: rgba(255, 238, 198, 0.38);
-  transform: translateY(-2px);
+  transform: translate3d(0, -2px, 0);
 }
 
 .spotlight {
@@ -806,7 +837,7 @@ img {
   border-radius: 26px;
   overflow: hidden;
   border: 1px solid rgba(255, 234, 194, 0.28);
-  box-shadow: 0 28px 60px -16px rgba(0, 0, 0, 0.76), inset 0 1px 0 rgba(255, 246, 224, 0.34);
+  box-shadow: 0 24px 52px -16px rgba(0, 0, 0, 0.76), inset 0 1px 0 rgba(255, 246, 224, 0.32);
   cursor: pointer;
   background: #140D08;
 }
@@ -815,11 +846,11 @@ img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.65s var(--spring), opacity 0.38s var(--ease-io);
+  transition: transform 0.55s var(--spring), opacity 0.32s var(--ease-io);
 }
 
 .spotlight-card:hover .spotlight-img {
-  transform: scale(1.045);
+  transform: scale(1.04);
 }
 
 .spotlight-scrim {
@@ -838,11 +869,9 @@ img {
   font-size: 11.5px;
   font-weight: 600;
   color: var(--honey-hi);
-  background: rgba(24, 16, 10, 0.34);
-  -webkit-backdrop-filter: blur(22px) saturate(180%);
-  backdrop-filter: blur(22px) saturate(180%);
+  background: rgba(24, 16, 10, 0.62);
   border: 1px solid rgba(255, 234, 190, 0.30);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 246, 224, 0.32);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 246, 224, 0.28);
   z-index: 3;
 }
 
@@ -853,11 +882,11 @@ img {
   bottom: 14px;
   padding: 13px 15px;
   border-radius: 18px;
-  background: rgba(24, 16, 10, 0.32);
-  -webkit-backdrop-filter: blur(28px) saturate(190%);
-  backdrop-filter: blur(28px) saturate(190%);
-  border: 1px solid rgba(255, 236, 198, 0.28);
-  box-shadow: inset 0 1px 0 rgba(255, 248, 228, 0.34), 0 10px 26px rgba(0, 0, 0, 0.48);
+  background: rgba(24, 16, 10, 0.62);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+  border: 1px solid rgba(255, 236, 198, 0.26);
+  box-shadow: inset 0 1px 0 rgba(255, 248, 228, 0.30), 0 10px 24px rgba(0, 0, 0, 0.46);
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
@@ -918,13 +947,13 @@ img {
   width: 7px;
   border-radius: 999px;
   background: rgba(255, 226, 172, 0.26);
-  transition: width 0.38s var(--spring-ios), background 0.3s var(--ease-io);
+  transition: width 0.32s var(--spring-ios), background-color 0.25s var(--ease-io);
 }
 
 .s-dot.active {
   width: 24px;
   background: linear-gradient(90deg, var(--honey-hi), var(--honey));
-  box-shadow: 0 0 12px rgba(242, 184, 72, 0.45);
+  box-shadow: 0 0 10px rgba(242, 184, 72, 0.42);
 }
 
 .spotlight-arrows {
@@ -938,16 +967,14 @@ img {
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: rgba(255, 236, 198, 0.10);
-  -webkit-backdrop-filter: blur(20px);
-  backdrop-filter: blur(20px);
+  background: rgba(255, 236, 198, 0.14);
   border: 1px solid rgba(255, 234, 194, 0.24);
-  box-shadow: inset 0 1px 0 rgba(255, 246, 224, 0.30);
+  box-shadow: inset 0 1px 0 rgba(255, 246, 224, 0.28);
   color: var(--ivory);
 }
 
 .arrow-sm:hover {
-  background: rgba(242, 184, 72, 0.18);
+  background: rgba(242, 184, 72, 0.20);
   border-color: rgba(255, 238, 198, 0.40);
 }
 
@@ -986,10 +1013,10 @@ img {
   border-radius: var(--r-pill);
   background: linear-gradient(145deg, rgba(255, 232, 180, 0.28) 0%, rgba(212, 140, 34, 0.26) 100%);
   border: 1px solid rgba(255, 238, 198, 0.42);
-  box-shadow: 0 6px 18px -4px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 248, 226, 0.50);
+  box-shadow: 0 6px 16px -4px rgba(0, 0, 0, 0.40), inset 0 1px 0 rgba(255, 248, 226, 0.48);
   pointer-events: none;
   z-index: 1;
-  transition: transform 0.48s var(--spring-ios), width 0.48s var(--spring-ios);
+  transition: transform 0.44s var(--spring-ios), width 0.44s var(--spring-ios);
   will-change: transform, width;
 }
 
@@ -1045,11 +1072,9 @@ img {
   font-size: 13px;
   font-weight: 500;
   color: var(--sand);
-  background: rgba(28, 20, 12, 0.28);
-  -webkit-backdrop-filter: blur(22px) saturate(180%);
-  backdrop-filter: blur(22px) saturate(180%);
+  background: rgba(28, 20, 12, 0.56);
   border: 1px solid rgba(255, 232, 186, 0.18);
-  box-shadow: inset 0 1px 0 rgba(255, 244, 218, 0.18), var(--shadow-sm);
+  box-shadow: inset 0 1px 0 rgba(255, 244, 218, 0.16), var(--shadow-sm);
 }
 
 .temp-chip:hover {
@@ -1059,9 +1084,9 @@ img {
 
 .temp-chip.active {
   color: var(--honey-hi);
-  background: rgba(229, 166, 59, 0.22);
+  background: rgba(229, 166, 59, 0.24);
   border-color: rgba(246, 200, 108, 0.46);
-  box-shadow: 0 6px 18px -6px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 246, 218, 0.36);
+  box-shadow: 0 6px 16px -6px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 246, 218, 0.32);
 }
 
 .meta-sort {
@@ -1084,14 +1109,12 @@ img {
   border-radius: var(--r-pill);
   font-size: 13px;
   color: var(--ivory);
-  background-color: rgba(28, 20, 12, 0.30);
-  -webkit-backdrop-filter: blur(22px);
-  backdrop-filter: blur(22px);
+  background-color: rgba(28, 20, 12, 0.58);
   background-image: url("data:image/svg+xml,%3Csvg width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23E5A63B' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 11px center;
   border: 1px solid rgba(255, 232, 186, 0.20);
-  box-shadow: inset 0 1px 0 rgba(255, 244, 218, 0.20), var(--shadow-sm);
+  box-shadow: inset 0 1px 0 rgba(255, 244, 218, 0.18), var(--shadow-sm);
   cursor: pointer;
   outline: none;
 }
@@ -1131,12 +1154,12 @@ img {
   gap: 4px;
   padding: 5px 12px;
   border-radius: var(--r-pill);
-  background: rgba(255, 232, 186, 0.08);
+  background: rgba(255, 232, 186, 0.10);
   border: 1px solid rgba(255, 232, 186, 0.18);
 }
 
 .section-head-link:hover {
-  background: rgba(242, 184, 72, 0.16);
+  background: rgba(242, 184, 72, 0.18);
 }
 
 .rec-rail {
@@ -1146,6 +1169,7 @@ img {
   gap: 14px;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
   padding: 4px 2px 16px;
   margin-bottom: 12px;
   scrollbar-width: none;
@@ -1163,7 +1187,9 @@ img {
   flex-direction: column;
   cursor: pointer;
   text-align: left;
-  contain: layout style;
+  contain: layout paint style;
+  content-visibility: auto;
+  contain-intrinsic-size: 210px 275px;
 }
 
 .rec-card-img {
@@ -1177,11 +1203,11 @@ img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.55s var(--spring);
+  transition: transform 0.50s var(--spring);
 }
 
 .rec-card:hover .rec-card-img img {
-  transform: scale(1.06);
+  transform: scale(1.05);
 }
 
 .rec-card-body {
@@ -1263,27 +1289,40 @@ img {
   flex-direction: column;
   cursor: pointer;
   text-align: left;
+  contain: layout paint style;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 320px;
   opacity: 0;
-  transform: translate3d(0, 18px, 0) scale(0.98);
-  animation: cardIn 0.54s var(--spring-ios) forwards;
-  contain: layout style;
+  transform: translate3d(0, 14px, 0);
+  animation: cardIn 0.38s var(--spring) forwards;
 }
 
 @keyframes cardIn {
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
+    transform: translate3d(0, 0, 0);
   }
 }
 
-.menu-card:hover {
-  border-color: rgba(255, 236, 198, 0.34);
-  box-shadow: 0 26px 56px -14px rgba(0, 0, 0, 0.72), 0 8px 20px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 248, 228, 0.44);
-  transform: translate3d(0, -4px, 0) scale(1.01);
+@media (hover: hover) and (pointer: fine) {
+  .menu-card:hover {
+    border-color: rgba(255, 236, 198, 0.34);
+    box-shadow: 0 22px 48px -14px rgba(0, 0, 0, 0.72), 0 8px 18px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 248, 228, 0.42);
+    transform: translate3d(0, -4px, 0) scale(1.01);
+  }
+  .menu-card:hover .card-media img {
+    transform: scale(1.05);
+  }
+  .menu-card:hover .info-circle {
+    background: rgba(242, 184, 72, 0.24);
+    color: var(--honey-hi);
+    border-color: rgba(255, 238, 198, 0.38);
+    transform: translate3d(3px, 0, 0);
+  }
 }
 
 .menu-card:active {
-  transform: scale(0.958);
+  transform: scale(0.96);
 }
 
 .card-media {
@@ -1298,18 +1337,14 @@ img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.6s var(--spring);
-}
-
-.menu-card:hover .card-media img {
-  transform: scale(1.06);
+  transition: transform 0.5s var(--spring);
 }
 
 .card-media::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(14, 9, 5, 0.18) 0%, transparent 32%, transparent 66%, rgba(18, 12, 7, 0.66) 100%);
+  background: linear-gradient(180deg, rgba(14, 9, 5, 0.16) 0%, transparent 32%, transparent 66%, rgba(18, 12, 7, 0.62) 100%);
   pointer-events: none;
 }
 
@@ -1323,11 +1358,9 @@ img {
   font-size: 11px;
   font-weight: 600;
   color: var(--honey-hi);
-  background: rgba(24, 16, 10, 0.38);
-  -webkit-backdrop-filter: blur(18px) saturate(180%);
-  backdrop-filter: blur(18px) saturate(180%);
+  background: rgba(24, 16, 10, 0.66);
   border: 1px solid rgba(255, 234, 190, 0.30);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 246, 224, 0.28);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 246, 224, 0.24);
 }
 
 .card-body {
@@ -1435,14 +1468,7 @@ img {
   background: rgba(255, 234, 190, 0.10);
   border: 1px solid rgba(255, 234, 190, 0.20);
   flex-shrink: 0;
-  transition: transform 0.34s var(--spring-bounce), background 0.28s var(--ease-io), color 0.28s var(--ease-io);
-}
-
-.menu-card:hover .info-circle {
-  background: rgba(242, 184, 72, 0.24);
-  color: var(--honey-hi);
-  border-color: rgba(255, 238, 198, 0.38);
-  transform: translateX(3px);
+  transition: transform 0.30s var(--spring-bounce), background-color 0.24s var(--ease-io), color 0.24s var(--ease-io);
 }
 
 .empty-state {
@@ -1506,21 +1532,21 @@ img {
   color: var(--sand);
 }
 
-/* iOS-style bouncy liquid-glass detail modal */
+/* iOS-style bouncy liquid-glass detail modal (optimized for 120Hz) */
 .sheet-backdrop {
   position: fixed;
   inset: 0;
   z-index: 90;
-  background: rgba(6, 4, 2, 0.50);
-  -webkit-backdrop-filter: blur(22px) saturate(150%);
-  backdrop-filter: blur(22px) saturate(150%);
+  background: rgba(6, 4, 2, 0.62);
+  -webkit-backdrop-filter: blur(var(--blur-backdrop));
+  backdrop-filter: blur(var(--blur-backdrop));
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 20px;
   opacity: 0;
   visibility: hidden;
-  transition: opacity 0.34s var(--ease-io), visibility 0.34s var(--ease-io);
+  transition: opacity 0.28s var(--ease-io), visibility 0.28s var(--ease-io);
 }
 
 .sheet-backdrop.open {
@@ -1538,36 +1564,36 @@ img {
   grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
   background: linear-gradient(
     155deg,
-    rgba(255, 238, 206, 0.11) 0%,
-    rgba(42, 30, 18, 0.44) 36%,
-    rgba(18, 12, 8, 0.56) 100%
+    rgba(255, 238, 206, 0.12) 0%,
+    rgba(38, 27, 16, 0.72) 38%,
+    rgba(16, 11, 7, 0.86) 100%
   );
-  -webkit-backdrop-filter: blur(42px) saturate(200%) brightness(1.08);
-  backdrop-filter: blur(42px) saturate(200%) brightness(1.08);
+  -webkit-backdrop-filter: blur(var(--blur-modal)) saturate(165%);
+  backdrop-filter: blur(var(--blur-modal)) saturate(165%);
   border: 1px solid rgba(255, 238, 204, 0.28);
   box-shadow:
-    0 36px 90px -16px rgba(0, 0, 0, 0.85),
-    inset 0 1px 0 rgba(255, 248, 228, 0.42),
+    0 32px 76px -16px rgba(0, 0, 0, 0.85),
+    inset 0 1px 0 rgba(255, 248, 228, 0.40),
     inset 1px 0 0 rgba(255, 236, 198, 0.16),
     inset 0 -1px 0 rgba(255, 224, 170, 0.10);
-  transform: translate3d(0, 44px, 0) scale(0.86);
+  transform: translate3d(0, 44px, 0) scale(0.88);
   opacity: 0;
   transition:
-    transform 0.28s var(--ease-io),
-    opacity 0.22s var(--ease-io);
-  will-change: transform, opacity;
+    transform 0.24s var(--ease-io),
+    opacity 0.20s var(--ease-io);
   transform-origin: center center;
 }
 
 .sheet-backdrop.open .detail-sheet {
-  animation: iosSheetPopIn 0.56s var(--spring-ios) forwards;
+  animation: iosSheetPopIn 0.48s var(--spring-ios) forwards;
+  will-change: transform, opacity;
   opacity: 1;
 }
 
 @keyframes iosSheetPopIn {
-  0% { opacity: 0; transform: translate3d(0, 48px, 0) scale(0.86); }
-  52% { opacity: 1; transform: translate3d(0, -10px, 0) scale(1.028); }
-  76% { opacity: 1; transform: translate3d(0, 4px, 0) scale(0.992); }
+  0% { opacity: 0; transform: translate3d(0, 40px, 0) scale(0.88); }
+  55% { opacity: 1; transform: translate3d(0, -8px, 0) scale(1.02); }
+  78% { opacity: 1; transform: translate3d(0, 3px, 0) scale(0.994); }
   100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 
@@ -1586,15 +1612,13 @@ img {
   display: grid;
   place-items: center;
   color: var(--ivory);
-  background: rgba(24, 16, 10, 0.36);
-  -webkit-backdrop-filter: blur(22px);
-  backdrop-filter: blur(22px);
+  background: rgba(24, 16, 10, 0.62);
   border: 1px solid rgba(255, 236, 198, 0.28);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 248, 228, 0.32);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 248, 228, 0.28);
 }
 
 .sheet-close:hover {
-  background: rgba(56, 38, 20, 0.52);
+  background: rgba(56, 38, 20, 0.78);
   border-color: rgba(255, 238, 198, 0.46);
   transform: scale(1.08);
 }
@@ -1610,7 +1634,7 @@ img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: opacity 0.35s var(--ease-io), transform 0.6s var(--spring);
+  transition: opacity 0.28s var(--ease-io);
 }
 
 .sheet-media::after {
@@ -1633,7 +1657,7 @@ img {
   color: #1D1206;
   background: linear-gradient(145deg, #F8D179, #DC9728);
   border: 1px solid rgba(255, 246, 218, 0.62);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.42);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.42);
 }
 
 .sheet-nav-float {
@@ -1648,6 +1672,8 @@ img {
 .sheet-body {
   padding: 26px 26px 24px;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -1701,11 +1727,9 @@ img {
 .sheet-price-panel {
   padding: 13px 16px;
   border-radius: 18px;
-  background: rgba(16, 11, 7, 0.30);
-  -webkit-backdrop-filter: blur(20px);
-  backdrop-filter: blur(20px);
+  background: rgba(16, 11, 7, 0.48);
   border: 1px solid rgba(255, 232, 186, 0.20);
-  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.26), inset 0 1px 0 rgba(255, 246, 224, 0.18);
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.26), inset 0 1px 0 rgba(255, 246, 224, 0.16);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1768,7 +1792,7 @@ img {
   display: grid;
   padding: 4px;
   border-radius: var(--r-pill);
-  background: rgba(14, 9, 5, 0.30);
+  background: rgba(14, 9, 5, 0.42);
   border: 1px solid rgba(255, 232, 186, 0.18);
   box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.28);
 }
@@ -1782,7 +1806,8 @@ img {
   background: linear-gradient(145deg, rgba(255, 234, 190, 0.28), rgba(212, 140, 34, 0.26));
   border: 1px solid rgba(255, 238, 198, 0.42);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 248, 226, 0.48);
-  transition: transform 0.44s var(--spring-ios), width 0.44s var(--spring-ios);
+  transition: transform 0.38s var(--spring-ios), width 0.38s var(--spring-ios);
+  will-change: transform, width;
   pointer-events: none;
   z-index: 1;
 }
@@ -1815,7 +1840,7 @@ img {
   font-size: 12.5px;
   font-weight: 600;
   color: var(--sand);
-  background: rgba(18, 12, 7, 0.28);
+  background: rgba(18, 12, 7, 0.40);
   border: 1px solid rgba(255, 230, 182, 0.16);
   font-variant-numeric: tabular-nums;
   position: relative;
@@ -1831,7 +1856,7 @@ img {
   color: #1C1206;
   background: linear-gradient(145deg, #F8D179, #DC9626);
   border-color: rgba(255, 246, 218, 0.60);
-  box-shadow: 0 6px 16px -4px rgba(212, 142, 34, 0.48), inset 0 1px 0 rgba(255, 250, 230, 0.72);
+  box-shadow: 0 6px 14px -4px rgba(212, 142, 34, 0.48), inset 0 1px 0 rgba(255, 250, 230, 0.72);
 }
 
 .sweet-meter {
@@ -1844,10 +1869,14 @@ img {
 
 .sweet-fill {
   height: 100%;
+  width: 100%;
   border-radius: 999px;
+  transform-origin: left center;
+  transform: scaleX(0.6);
   background: linear-gradient(90deg, #9C621C 0%, #E09C2E 58%, #FAD47E 100%);
-  box-shadow: 0 0 12px rgba(242, 184, 72, 0.45);
-  transition: width 0.46s var(--spring-ios);
+  box-shadow: 0 0 10px rgba(242, 184, 72, 0.40);
+  transition: transform 0.38s var(--spring-ios);
+  will-change: transform;
 }
 
 .sweet-note {
@@ -1882,7 +1911,7 @@ img {
 .pair-box {
   padding: 12px 14px;
   border-radius: 16px;
-  background: rgba(16, 11, 7, 0.28);
+  background: rgba(16, 11, 7, 0.44);
   border: 1px solid rgba(255, 232, 186, 0.20);
   display: flex;
   align-items: center;
@@ -1928,16 +1957,14 @@ img {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background: rgba(255, 236, 200, 0.11);
-  -webkit-backdrop-filter: blur(20px);
-  backdrop-filter: blur(20px);
+  background: rgba(255, 236, 200, 0.13);
   border: 1px solid rgba(255, 234, 194, 0.26);
   color: var(--ivory);
-  box-shadow: inset 0 1px 0 rgba(255, 246, 224, 0.28), var(--shadow-sm);
+  box-shadow: inset 0 1px 0 rgba(255, 246, 224, 0.26), var(--shadow-sm);
 }
 
 .sheet-action-btn:hover {
-  background: rgba(242, 184, 72, 0.18);
+  background: rgba(242, 184, 72, 0.20);
   border-color: rgba(255, 238, 198, 0.42);
 }
 
@@ -1956,14 +1983,14 @@ img {
   font-size: 13.5px;
   font-weight: 500;
   color: var(--ivory);
-  background: rgba(36, 24, 14, 0.56);
-  -webkit-backdrop-filter: blur(28px) saturate(190%);
-  backdrop-filter: blur(28px) saturate(190%);
+  background: rgba(36, 24, 14, 0.86);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
   border: 1px solid rgba(255, 236, 198, 0.32);
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 246, 224, 0.34);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 246, 224, 0.32);
   opacity: 0;
   pointer-events: none;
-  transition: transform 0.42s var(--spring-ios), opacity 0.28s var(--ease-io);
+  transition: transform 0.36s var(--spring-ios), opacity 0.24s var(--ease-io);
   white-space: nowrap;
   max-width: calc(100vw - 32px);
   overflow: hidden;
@@ -1976,6 +2003,11 @@ img {
 }
 
 @media (max-width: 767px) {
+  :root {
+    --blur-chrome: 14px;
+    --blur-modal: 16px;
+    --blur-backdrop: 0px;
+  }
   .desktop-nav {
     display: none;
   }
@@ -1989,6 +2021,9 @@ img {
   .sheet-backdrop {
     align-items: flex-end;
     padding: 0;
+    background: rgba(6, 4, 2, 0.72);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
   .detail-sheet {
     width: 100%;
@@ -2001,13 +2036,13 @@ img {
     transform-origin: center bottom;
   }
   .sheet-backdrop.open .detail-sheet {
-    animation: iosSheetBounceUp 0.58s var(--spring-ios) forwards;
+    animation: iosSheetBounceUp 0.46s var(--spring-ios) forwards;
     opacity: 1;
   }
   @keyframes iosSheetBounceUp {
-    0% { transform: translate3d(0, 104%, 0) scale(0.96); }
-    54% { transform: translate3d(0, -14px, 0) scale(1.012); }
-    78% { transform: translate3d(0, 5px, 0) scale(0.996); }
+    0% { transform: translate3d(0, 104%, 0) scale(0.97); }
+    56% { transform: translate3d(0, -10px, 0) scale(1.01); }
+    80% { transform: translate3d(0, 4px, 0) scale(0.996); }
     100% { transform: translate3d(0, 0, 0) scale(1); }
   }
   .sheet-grab {
@@ -2051,11 +2086,11 @@ img {
     width: min(320px, calc(100vw - 28px));
     padding: 6px;
     border-radius: var(--r-pill);
-    background: linear-gradient(145deg, rgba(255, 238, 204, 0.14) 0%, rgba(32, 22, 13, 0.34) 100%);
-    -webkit-backdrop-filter: blur(36px) saturate(200%) brightness(1.08);
-    backdrop-filter: blur(36px) saturate(200%) brightness(1.08);
+    background: linear-gradient(145deg, rgba(255, 238, 204, 0.14) 0%, rgba(32, 22, 13, 0.58) 100%);
+    -webkit-backdrop-filter: blur(var(--blur-chrome)) saturate(170%);
+    backdrop-filter: blur(var(--blur-chrome)) saturate(170%);
     border: 1px solid rgba(255, 236, 198, 0.28);
-    box-shadow: 0 18px 42px -10px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 248, 228, 0.42);
+    box-shadow: 0 16px 36px -10px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 248, 228, 0.40);
   }
   .dock-indicator {
     position: absolute;
@@ -2065,10 +2100,10 @@ img {
     border-radius: var(--r-pill);
     background: linear-gradient(145deg, rgba(255, 236, 196, 0.26) 0%, rgba(229, 166, 59, 0.24) 100%);
     border: 1px solid rgba(255, 238, 198, 0.38);
-    box-shadow: 0 4px 14px -2px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 248, 228, 0.48);
+    box-shadow: 0 4px 12px -2px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 248, 228, 0.48);
     pointer-events: none;
     z-index: 1;
-    transition: transform 0.46s var(--spring-ios), width 0.46s var(--spring-ios);
+    transition: transform 0.42s var(--spring-ios), width 0.42s var(--spring-ios);
     will-change: transform, width;
   }
   .dock-btn {
@@ -2119,6 +2154,17 @@ img {
   }
 }
 
+/* Automatic low-power / fallback tier if browser lacks backdrop-filter */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass-chrome,
+  .mobile-dock,
+  .detail-sheet,
+  .spotlight-overlay,
+  .toast {
+    background: rgba(24, 17, 10, 0.92);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
@@ -2134,17 +2180,17 @@ img {
 </head>
 <body>
 <div class="ambient-layer" aria-hidden="true">
-  <div class="orb orb-1" id="orb1"></div>
-  <div class="orb orb-2" id="orb2"></div>
-  <div class="orb orb-3" id="orb3"></div>
+  <div class="orb-wrap" id="orbWrap1"><div class="orb orb-1"></div></div>
+  <div class="orb-wrap" id="orbWrap2"><div class="orb orb-2"></div></div>
+  <div class="orb-wrap" id="orbWrap3"><div class="orb orb-3"></div></div>
 </div>
-<div class="grain" aria-hidden="true"></div>
+<div class="grain" id="grainLayer" aria-hidden="true"></div>
 <div id="cursor-aura" aria-hidden="true"></div>
 <div id="global-wave-layer" aria-hidden="true"></div>
 
 <div class="app-shell">
   <div class="top-nav-wrap">
-    <header class="top-nav glass-surface spot-host" id="topNav">
+    <header class="top-nav glass-surface glass-chrome spot-host" id="topNav">
       <a class="brand" href="#home" id="brandHome" aria-label="คาเฟ่TaiTai หน้าแรก">
         <span class="brand-mark" aria-hidden="true">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
@@ -2201,7 +2247,7 @@ img {
 
         <div class="spotlight">
           <div class="spotlight-card spot-host pressable" id="spotlightCard" role="button" tabindex="0" aria-label="ดูรายละเอียดเมนูแนะนำ">
-            <img class="spotlight-img" id="spotlightImg" src="" alt="">
+            <img class="spotlight-img" id="spotlightImg" src="" alt="" decoding="async">
             <div class="spotlight-scrim"></div>
             <span class="spotlight-top-badge">แนะนำประจำร้าน</span>
             <div class="spotlight-overlay">
@@ -2255,7 +2301,7 @@ img {
     <!-- PAGE 2: MENU -->
     <section class="page-view" id="page-menu" data-page="menu" aria-label="เมนูทั้งหมด">
       <div class="controls-wrap">
-        <div class="cat-bar-outer glass-surface">
+        <div class="cat-bar-outer glass-surface glass-chrome">
           <div class="cat-track" id="catTrack" role="tablist" aria-label="หมวดหมู่เมนู">
             <span class="cat-indicator" id="catIndicator" aria-hidden="true"></span>
           </div>
@@ -2342,7 +2388,7 @@ img {
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
     </button>
     <div class="sheet-media">
-      <img id="sheetImg" src="" alt="">
+      <img id="sheetImg" src="" alt="" decoding="async">
       <div class="sheet-nav-float">
         <button type="button" class="arrow-sm spot-host pressable" id="sheetPrev" aria-label="เมนูก่อนหน้า">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg>
@@ -2422,6 +2468,7 @@ const IMAGES = {"almond_croissant":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
 
 const MENU = [{"id":"thai-espresso","name":"เอสเพรสโซ่","en":"Thai Iced Espresso","cat":"coffee","rec":true,"img":"espresso_iced","imgHot":"espresso_hot","variants":[{"t":"hot","p":40,"ref":45,"oz":"8 oz","kcal":95},{"t":"iced","p":50,"ref":55,"oz":"22 oz","kcal":240},{"t":"blended","p":55,"ref":60,"oz":"22 oz","kcal":290}],"sweetDefault":100,"desc":"กาแฟคั่วเข้มสไตล์ไทย หอมกลิ่นคั่วโดดเด่น ผสานนมข้นหวานมันลงตัว เข้มข้นตื่นเต็มตาในแบบที่คนไทยคุ้นเคย","notes":["คั่วเข้ม","หอมมัน","กลมกล่อม"],"caffeine":"สูง"},{"id":"taitai-signature","name":"ไท่ไทซิกเนเจอร์","en":"TaiTai Signature Blend","cat":"coffee","rec":true,"img":"signature_iced","variants":[{"t":"iced","p":60,"ref":65,"oz":"22 oz","kcal":260},{"t":"blended","p":65,"ref":70,"oz":"22 oz","kcal":310}],"sweetDefault":75,"desc":"สูตรประจำร้านจากเมล็ดอาราบิก้าและโรบัสต้าคัดพิเศษ ชงเข้มผสานนมสูตรเฉพาะ ได้รสลึกนุ่มนวลและกลิ่นหอมคาราเมลจางๆ","notes":["ซิกเนเจอร์","นุ่มลึก","หอมคาราเมล"],"caffeine":"สูง"},{"id":"taitai-extra","name":"ไท่ไทเอ็กซ์ตร้า","en":"TaiTai Extra Dark","cat":"coffee","rec":false,"img":"extra_dark","variants":[{"t":"iced","p":65,"ref":70,"oz":"22 oz","kcal":255},{"t":"blended","p":70,"ref":75,"oz":"22 oz","kcal":305}],"sweetDefault":75,"desc":"เพิ่มช็อตเอสเพรสโซ่เข้มพิเศษสำหรับสายกาแฟตัวจริง รสเข้มสะใจตัดความหอมมันของนมได้อย่างลงตัว","notes":["เข้มพิเศษ","ช็อตคู่","ตาสว่าง"],"caffeine":"สูงมาก"},{"id":"black-coffee","name":"แบล็คคอฟฟี่","en":"Black Coffee / Americano","cat":"coffee","rec":true,"img":"americano_iced","imgHot":"espresso_hot","variants":[{"t":"hot","p":40,"ref":45,"oz":"8 oz","kcal":10},{"t":"iced","p":50,"ref":55,"oz":"22 oz","kcal":15}],"sweetDefault":0,"desc":"กาแฟดำชงสดจากเมล็ดคั่วกลางค่อนเข้ม ให้กลิ่นหอมช็อกโกแลตและถั่วคั่ว ดื่มง่ายสดชื่นโดยไม่กลบรสเมล็ด","notes":["คลีน","หอมคั่ว","สดชื่น"],"caffeine":"สูง"},{"id":"black-honey","name":"แบล็คคอฟฟี่น้ำผึ้ง","en":"Honey Black Coffee","cat":"coffee","rec":false,"img":"honey_coffee","variants":[{"t":"iced","p":60,"ref":65,"oz":"22 oz","kcal":115}],"sweetDefault":50,"desc":"ผสานช็อตเอสเพรสโซ่เข้มเข้ากับน้ำผึ้งดอกไม้ป่าแท้ๆ ให้ความหวานหอมละมุนธรรมชาติแทนน้ำเชื่อมทั่วไป","notes":["น้ำผึ้งแท้","หอมหวาน","ดื่มง่าย"],"caffeine":"ปานกลาง"},{"id":"black-honey-lime","name":"แบล็คคอฟฟี่น้ำผึ้งมะนาว","en":"Honey Lime Americano","cat":"coffee","rec":true,"img":"honey_lime_coffee","variants":[{"t":"iced","p":60,"ref":65,"oz":"22 oz","kcal":125}],"sweetDefault":50,"desc":"ความเปรี้ยวสดชื่นของมะนาวแท้ตัดกับความหอมหวานจากน้ำผึ้งป่าและช็อตกาแฟดำ ดื่มแล้วกระปรี้กระเปร่าทันที","notes":["เปรี้ยวหวาน","น้ำผึ้ง","สดชื่น"],"caffeine":"ปานกลาง"},{"id":"black-yuzu","name":"แบล็คคอฟฟี่ส้มยูซุ","en":"Orange Yuzu Black Coffee","cat":"coffee","rec":true,"img":"orange_coffee","variants":[{"t":"iced","p":65,"ref":70,"oz":"22 oz","kcal":145}],"sweetDefault":50,"desc":"น้ำส้มผสานกลิ่นยูซุหอมสดใส ซ้อนด้วยช็อตเอสเพรสโซ่คั่วกลางด้านบน ให้รสซิตรัสซับซ้อนและอาฟเตอร์เทสต์สะอาด","notes":["ส้มยูซุ","หอมสดใส","แยกชั้นสวย"],"caffeine":"ปานกลาง"},{"id":"cappuccino","name":"คาปูชิโน่","en":"Cappuccino","cat":"coffee","rec":false,"img":"cappuccino_iced","imgHot":"latte_hot","variants":[{"t":"hot","p":45,"ref":50,"oz":"8 oz","kcal":120},{"t":"iced","p":60,"ref":65,"oz":"22 oz","kcal":225},{"t":"blended","p":65,"ref":70,"oz":"22 oz","kcal":275}],"sweetDefault":75,"desc":"กาแฟเข้มกลมกล่อมราดท็อปด้วยฟองนมนุ่มฟูหนาละเอียด ให้รสชาติที่สมดุลระหว่างความเข้มกาแฟและความละมุนของนม","notes":["ฟองนมนุ่ม","หอมมัน","สมดุล"],"caffeine":"ปานกลาง"},{"id":"latte","name":"ลาเต้","en":"Caffe Latte","cat":"coffee","rec":true,"img":"latte_iced","imgHot":"latte_hot","variants":[{"t":"hot","p":45,"ref":50,"oz":"8 oz","kcal":140},{"t":"iced","p":60,"ref":65,"oz":"22 oz","kcal":215},{"t":"blended","p":65,"ref":70,"oz":"22 oz","kcal":265}],"sweetDefault":50,"desc":"นมสดเย็นเนื้อนุ่มผสานช็อตเอสเพรสโซ่คั่วหอม ให้รสชาติละมุนเบาๆ ดื่มสบายได้ทุกช่วงเวลาของวัน","notes":["นมสดนุ่ม","ละมุน","ดื่มง่าย"],"caffeine":"ปานกลาง"},{"id":"mocha","name":"มอคค่า","en":"Caffe Mocha","cat":"coffee","rec":false,"img":"mocha_iced","imgHot":"latte_hot","variants":[{"t":"hot","p":50,"ref":55,"oz":"8 oz","kcal":190},{"t":"iced","p":60,"ref":65,"oz":"22 oz","kcal":275},{"t":"blended","p":65,"ref":70,"oz":"22 oz","kcal":330}],"sweetDefault":75,"desc":"เอสเพรสโซ่เข้มผสานดาร์กโกโก้แท้และนมสดหอมมัน ได้ทั้งความตื่นตัวจากกาแฟและความหอมเข้มของช็อกโกแลต","notes":["ช็อกโกแลต","เข้มข้น","หอมโกโก้"],"caffeine":"ปานกลาง"},{"id":"caramel-macchiato","name":"คาราเมลมัคคิอาโต้","en":"Caramel Macchiato","cat":"coffee","rec":false,"img":"caramel_mac","variants":[{"t":"iced","p":65,"ref":70,"oz":"22 oz","kcal":270},{"t":"blended","p":70,"ref":75,"oz":"22 oz","kcal":325}],"sweetDefault":75,"desc":"นมสดเย็นหอมวนิลลาซ้อนด้วยช็อตกาแฟและซอสคาราเมลสีอำพันเคี่ยวหอม รสชาติหวานนุ่มมีมิติ","notes":["คาราเมล","วนิลลา","หอมหวาน"],"caffeine":"ปานกลาง"},{"id":"white-choc-mac","name":"ไวท์ช็อกมัคคิอาโต้","en":"White Choc Macchiato","cat":"coffee","rec":false,"img":"white_choc_mac","variants":[{"t":"iced","p":65,"ref":70,"oz":"22 oz","kcal":285},{"t":"blended","p":70,"ref":75,"oz":"22 oz","kcal":340}],"sweetDefault":75,"desc":"ไวท์ช็อกโกแลตเนื้อครีมนุ่มนวลจับคู่กับเอสเพรสโซ่คั่วหอม เกิดความตัดกันอย่างลงตัวระหว่างความหวานละมุนและกลิ่นคั่ว","notes":["ไวท์ช็อก","ครีมมี่","หอมกาแฟ"],"caffeine":"ปานกลาง"},{"id":"matcha-espresso","name":"มัทฉะเอสเพรสโซ่","en":"Matcha Espresso Fusion","cat":"coffee","rec":false,"img":"matcha_espr","variants":[{"t":"iced","p":65,"ref":70,"oz":"22 oz","kcal":210}],"sweetDefault":50,"desc":"สามชั้นเสน่ห์ระหว่างนมสด มัทฉะเข้มข้นกลิ่นหอม และช็อตเอสเพรสโซ่คั่วกลาง ได้ความขมหวานซับซ้อนที่ไม่เหมือนใคร","notes":["3 เลเยอร์","มัทฉะ","เอสเพรสโซ่"],"caffeine":"สูง"},{"id":"thai-tea","name":"ชานมไทย","en":"Thai Milk Tea","cat":"tea","rec":true,"img":"thai_tea","variants":[{"t":"iced","p":45,"ref":50,"oz":"22 oz","kcal":250},{"t":"blended","p":50,"ref":55,"oz":"22 oz","kcal":310}],"sweetDefault":75,"desc":"ใบชาไทยคัดเกรดชงสดจนได้สีส้มอำพันสวย กลิ่นหอมเตะจมูก เติมความมันกลมกล่อมด้วยนมสดและนมข้นสูตรพอดี","notes":["ชาไทยแท้","สีอำพัน","หอมมัน"],"caffeine":"ปานกลาง"},{"id":"green-tea-latte","name":"ชาเขียวนม","en":"Green Tea Milk","cat":"tea","rec":true,"img":"green_tea","variants":[{"t":"hot","p":45,"ref":50,"oz":"8 oz","kcal":160},{"t":"iced","p":50,"ref":55,"oz":"22 oz","kcal":255},{"t":"blended","p":55,"ref":60,"oz":"22 oz","kcal":315}],"sweetDefault":75,"desc":"ชาเขียวนมกลิ่นมะลิและใบชาคั่วอ่อนอันเป็นเอกลักษณ์ ผสมนมสดเนียนนุ่ม หวานหอมสดชื่นดื่มเพลินตลอดบ่าย","notes":["ชาเขียวนุ่ม","หอมใบชา","ขายดี"],"caffeine":"ปานกลาง"},{"id":"matcha-premium","name":"มัทฉะลาเต้พรีเมียม","en":"Premium Matcha Latte","cat":"tea","rec":true,"img":"matcha_prem","variants":[{"t":"iced","p":60,"ref":65,"oz":"22 oz","kcal":200},{"t":"blended","p":65,"ref":70,"oz":"22 oz","kcal":255}],"sweetDefault":50,"desc":"ผงมัทฉะแท้เนื้อเนียนเข้มข้น ตีจนเกิดฟองละเอียดก่อนเทบนนมสดเย็น ให้กลิ่นอูมามิสะอาดและปลายรสหวานธรรมชาติ","notes":["มัทฉะแท้","อูมามิ","นุ่มละมุน"],"caffeine":"ปานกลาง"},{"id":"matcha-honey-lime","name":"มัทฉะน้ำผึ้งมะนาว","en":"Matcha Honey Lime","cat":"tea","rec":false,"img":"matcha_honey","variants":[{"t":"iced","p":55,"ref":60,"oz":"22 oz","kcal":135}],"sweetDefault":50,"desc":"มัทฉะสีเขียวมรกตลอยตัวบนน้ำผึ้งแท้และน้ำมะนาวสด เปลี่ยนความหอมขมให้กลายเป็นความเปรี้ยวหวานสดชื่นเบาสบาย","notes":["ไร้นม","สดชื่น","น้ำผึ้งมะนาว"],"caffeine":"ปานกลาง"},{"id":"iced-black-tea","name":"ชาดำเย็น","en":"Iced Black Tea","cat":"tea","rec":false,"img":"black_tea","variants":[{"t":"iced","p":35,"ref":40,"oz":"22 oz","kcal":140}],"sweetDefault":75,"desc":"ชาไทยต้มเข้มสีทับทิมอำพัน รสชาติตรงไปตรงมา หอมเย็นชื่นใจ แก้กระหายได้ดีเยี่ยมในราคาย่อมเยา","notes":["คลาสสิก","หอมชัด","สดชื่น"],"caffeine":"ปานกลาง"},{"id":"lemon-tea","name":"ชามะนาว","en":"Iced Lemon Tea","cat":"tea","rec":false,"img":"lemon_tea","variants":[{"t":"iced","p":40,"ref":45,"oz":"22 oz","kcal":150}],"sweetDefault":75,"desc":"น้ำชาแดงหอมเข้มปรุงรสด้วยน้ำมะนาวคั้นสด ให้ความเปรี้ยวหวานฉ่ำชื่นใจทุกคำที่ดื่ม","notes":["เปรี้ยวสด","ชุ่มคอ","เบาสบาย"],"caffeine":"น้อย"},{"id":"honey-lemon-tea","name":"ชาดำน้ำผึ้งมะนาว","en":"Honey Lemon Black Tea","cat":"tea","rec":true,"img":"lemon_tea","variants":[{"t":"iced","p":50,"ref":55,"oz":"22 oz","kcal":145}],"sweetDefault":50,"desc":"ชาดำสกัดเย็นสีทองอำพันผสานน้ำผึ้งดอกไม้ป่าและเลมอนสไลซ์สด หอมชุ่มคอ หวานละมุนไม่บาดลิ้น","notes":["น้ำผึ้งป่า","เลมอนสด","สีทองใส"],"caffeine":"น้อย"},{"id":"hojicha-latte","name":"โฮจิฉะลาเต้","en":"Hojicha Latte","cat":"tea","rec":false,"img":"hojicha","variants":[{"t":"iced","p":55,"ref":60,"oz":"22 oz","kcal":185},{"t":"blended","p":60,"ref":65,"oz":"22 oz","kcal":245}],"sweetDefault":50,"desc":"ชาเขียวคั่วสไตล์ญี่ปุ่นให้กลิ่นหอมไหม้อ่อนๆ คล้ายคาราเมลและถั่ว คาเฟอีนต่ำ ผสานนมสดอุ่นหรือเย็นได้อย่างลงตัว","notes":["กลิ่นคั่วหอม","คาเฟอีนต่ำ","นุ่มสบาย"],"caffeine":"ต่ำ"},{"id":"honey-milk-tea","name":"ชานมน้ำผึ้ง","en":"Honey Milk Tea","cat":"tea","rec":false,"img":"honey_tea","variants":[{"t":"iced","p":50,"ref":55,"oz":"22 oz","kcal":215}],"sweetDefault":50,"desc":"ชานมหอมกรุ่นชงผสานน้ำผึ้งเดือนห้าแทนน้ำตาลทราย ได้ความหวานนุ่มกลมกล่อมและกลิ่นดอกไม้อ่อนๆ","notes":["น้ำผึ้งหอม","นุ่มนวล","ดื่มง่าย"],"caffeine":"น้อย"},{"id":"chocolate","name":"ช็อกโกแลต","en":"Rich Chocolate","cat":"choco","rec":true,"img":"choc_iced","imgHot":"espresso_hot","variants":[{"t":"hot","p":45,"ref":50,"oz":"8 oz","kcal":190},{"t":"iced","p":50,"ref":55,"oz":"22 oz","kcal":270},{"t":"blended","p":55,"ref":60,"oz":"22 oz","kcal":335}],"sweetDefault":75,"desc":"ช็อกโกแลตเข้มข้นชงสดกับนมเนื้อเนียน ให้ความหอมมันเต็มคำแบบดาร์กมิลค์ช็อกโกแลต ถูกใจทั้งเด็กและผู้ใหญ่","notes":["เข้มมัน","ไร้อาการขมจัด","ขายดี"],"caffeine":"ต่ำ"},{"id":"dark-choc","name":"ดาร์กช็อกโกแลต","en":"Dark Chocolate","cat":"choco","rec":false,"img":"dark_choc","variants":[{"t":"iced","p":55,"ref":60,"oz":"22 oz","kcal":240},{"t":"blended","p":60,"ref":65,"oz":"22 oz","kcal":295}],"sweetDefault":50,"desc":"ผงโกโก้ดัตช์โพรเซสเข้มข้นสีลึก รสขมอมหวานหรูหรา ราดลายซอสช็อกโกแลตหนึบด้านในแก้วสำหรับคนรักโกโก้แท้","notes":["โกโก้เข้ม","หวานน้อย","เนื้อแน่น"],"caffeine":"ต่ำ"},{"id":"dark-choc-berry","name":"ดาร์กช็อกสตรอว์เบอร์รี","en":"Dark Choc Strawberry","cat":"choco","rec":false,"img":"dark_choc_berry","variants":[{"t":"iced","p":60,"ref":65,"oz":"22 oz","kcal":265}],"sweetDefault":75,"desc":"ซอสสตรอว์เบอร์รีเปรี้ยวอมหวานด้านล่างตัดกับนมสดและดาร์กช็อกโกแลตเข้มด้านบน ให้รสสัมผัสคล้ายของหวานในแก้วเดียว","notes":["ฟรุ๊ตตี้","โกโก้เข้ม","สีสวย"],"caffeine":"ต่ำ"},{"id":"white-choc","name":"ไวท์ช็อกโกแลต","en":"Iced White Chocolate","cat":"choco","rec":false,"img":"white_choc","variants":[{"t":"iced","p":55,"ref":60,"oz":"22 oz","kcal":290},{"t":"blended","p":60,"ref":65,"oz":"22 oz","kcal":345}],"sweetDefault":75,"desc":"ไวท์ช็อกโกแลตกลิ่นวนิลลาเนียนนุ่มผสานนมสดเย็น ให้รสชาติหอมหวานละมุนชวนผ่อนคลาย","notes":["ครีมมี่","หอมวนิลลา","หวานละมุน"],"caffeine":"ไม่มี"},{"id":"fresh-milk","name":"นมสด","en":"Fresh Milk","cat":"choco","rec":false,"img":"fresh_milk","imgHot":"latte_hot","variants":[{"t":"hot","p":40,"ref":45,"oz":"8 oz","kcal":135},{"t":"iced","p":45,"ref":50,"oz":"22 oz","kcal":185},{"t":"blended","p":50,"ref":55,"oz":"22 oz","kcal":235}],"sweetDefault":50,"desc":"นมสดแท้หอมมันละมุน ดื่มได้แบบไม่เติมน้ำตาลหรือหวานน้อยตามใจชอบ ไร้คาเฟอีนสบายท้อง","notes":["ไร้คาเฟอีน","หอมมัน","สะอาด"],"caffeine":"ไม่มี"},{"id":"caramel-milk","name":"นมสดคาราเมล","en":"Caramel Fresh Milk","cat":"choco","rec":false,"img":"caramel_milk","variants":[{"t":"iced","p":50,"ref":55,"oz":"22 oz","kcal":245},{"t":"blended","p":55,"ref":60,"oz":"22 oz","kcal":300}],"sweetDefault":75,"desc":"นมสดเย็นเนื้อนุ่มราดซอสคาราเมลเคี่ยวหอมทั่วขอบแก้ว หวานนุ่มลงตัวแบบไม่มีคาเฟอีน","notes":["คาราเมล","ไร้คาเฟอีน","นุ่มละมุน"],"caffeine":"ไม่มี"},{"id":"honey-milk","name":"นมสดน้ำผึ้ง","en":"Honey Fresh Milk","cat":"choco","rec":false,"img":"honey_tea","variants":[{"t":"iced","p":50,"ref":55,"oz":"22 oz","kcal":220},{"t":"blended","p":55,"ref":60,"oz":"22 oz","kcal":275}],"sweetDefault":50,"desc":"ความหอมนุ่มของนมสดเย็นจับคู่กับน้ำผึ้งแท้สีทองอำพัน ชวนให้รู้สึกอุ่นสบายและผ่อนคลายทุกช่วงเวลา","notes":["น้ำผึ้งแท้","อ่อนโยน","ไร้คาเฟอีน"],"caffeine":"ไม่มี"},{"id":"pink-milk","name":"นมเย็นชมพู","en":"Iced Pink Milk","cat":"choco","rec":false,"img":"pink_milk","variants":[{"t":"iced","p":40,"ref":45,"oz":"22 oz","kcal":255},{"t":"blended","p":45,"ref":50,"oz":"22 oz","kcal":310}],"sweetDefault":75,"desc":"เครื่องดื่มในความทรงจำ หวานหอมกลิ่นสละและนมสดมันกลมกล่อม สีชมพูละมุนดื่มชื่นใจ","notes":["กลิ่นสละ","หวานหอม","คลาสสิก"],"caffeine":"ไม่มี"},{"id":"strawberry-cheesecake","name":"สตรอว์เบอร์รีชีสเค้กปั่น","en":"Strawberry Cheesecake Frappe","cat":"smoothie","rec":true,"img":"berry_cheese","variants":[{"t":"blended","p":65,"ref":70,"oz":"22 oz","kcal":365}],"sweetDefault":75,"desc":"สมูทตี้ครีมชีสสตรอว์เบอร์รีเนื้อเนียนละเอียด วนลายแยมสตรอว์เบอร์รีเปรี้ยวหวาน ท็อปวิปครีมนุ่มและครัมเบิลบิสกิตกรุบกรอบ","notes":["วิปครีม","ครีมชีส","ครัมเบิล"],"caffeine":"ไม่มี"},{"id":"strawberry-yogurt","name":"สตรอว์เบอร์รีโยเกิร์ตปั่น","en":"Strawberry Yogurt Smoothie","cat":"smoothie","rec":false,"img":"berry_yogurt","variants":[{"t":"blended","p":60,"ref":65,"oz":"22 oz","kcal":240}],"sweetDefault":50,"desc":"เนื้อสตรอว์เบอร์รีฉ่ำปั่นกับโยเกิร์ตแท้รสเปรี้ยวสดชื่น เนื้อเนียนนุ่มเบาหวานน้อยกำลังดี","notes":["โยเกิร์ต","เปรี้ยวหวาน","สดใส"],"caffeine":"ไม่มี"},{"id":"mango-yogurt","name":"มะม่วงโยเกิร์ตปั่น","en":"Mango Yogurt Smoothie","cat":"smoothie","rec":false,"img":"mango_yogurt","variants":[{"t":"blended","p":60,"ref":65,"oz":"22 oz","kcal":255}],"sweetDefault":50,"desc":"มะม่วงสุกหอมหวานสีเหลืองทองปั่นผสานโยเกิร์ตรสละมุน ให้สัมผัสเขตร้อนหอมฉ่ำชื่นใจ","notes":["มะม่วงสุก","โยเกิร์ต","ซัมเมอร์"],"caffeine":"ไม่มี"},{"id":"lychee-smoothie","name":"ลิ้นจี่สมูทตี้","en":"Lychee Smoothie","cat":"smoothie","rec":false,"img":"lychee_smoothie","variants":[{"t":"blended","p":55,"ref":60,"oz":"22 oz","kcal":215}],"sweetDefault":50,"desc":"กลิ่นหอมหวานอันอ่อนโยนของลิ้นจี่ ปั่นละเอียดจนเป็นเกล็ดน้ำแข็งนุ่ม เย็นสดชื่นคลายร้อน","notes":["หอมลิ้นจี่","เกล็ดเนียน","คลายร้อน"],"caffeine":"ไม่มี"},{"id":"kiwi-smoothie","name":"กีวีสมูทตี้","en":"Kiwi Smoothie","cat":"smoothie","rec":false,"img":"kiwi_smoothie","variants":[{"t":"blended","p":55,"ref":60,"oz":"22 oz","kcal":205}],"sweetDefault":50,"desc":"รสเปรี้ยวอมหวานจี๊ดจ๊าดของกีวีเขียวปั่นละเอียดจนเย็นจัด ช่วยปลุกความสดชื่นในวันที่อากาศอบอ้าว","notes":["กีวีสด","เปรี้ยวซ่า","ตื่นสดชื่น"],"caffeine":"ไม่มี"},{"id":"honey-lime-soda","name":"ไลท์น้ำผึ้งมะนาวโซดา","en":"Honey Lime Soda","cat":"smoothie","rec":false,"img":"honey_soda","variants":[{"t":"iced","p":45,"ref":50,"oz":"22 oz","kcal":105}],"sweetDefault":50,"desc":"น้ำผึ้งแท้และน้ำมะนาวสดเติมความซ่าด้วยโซดาแช่เย็นจัด เบาสบายแคลอรีต่ำ สดชื่นเต็มฟอง","notes":["โซดาซ่า","แคลอรีเบา","น้ำผึ้ง"],"caffeine":"ไม่มี"},{"id":"passion-soda","name":"เสาวรสโซดา","en":"Passion Fruit Soda","cat":"smoothie","rec":false,"img":"passion_soda","variants":[{"t":"iced","p":50,"ref":55,"oz":"22 oz","kcal":115}],"sweetDefault":50,"desc":"เสาวรสแท้รสเปรี้ยวหอมจัดจ้านซ่าสดชื่นกับโซดาเย็น ฟองละเอียดชวนตาสว่างในบ่ายร้อนๆ","notes":["เสาวรส","ซ่าฉ่ำ","หอมผลไม้"],"caffeine":"ไม่มี"},{"id":"strawberry-soda","name":"สตรอว์เบอร์รีโซดา","en":"Strawberry Soda","cat":"smoothie","rec":false,"img":"berry_soda","variants":[{"t":"iced","p":45,"ref":50,"oz":"22 oz","kcal":120}],"sweetDefault":50,"desc":"ความหอมหวานอมเปรี้ยวของสตรอว์เบอร์รีสีทับทิม ซ่าสดชื่นด้วยโซดาแช่เย็น ไร้คาเฟอีนดื่มง่าย","notes":["สตรอว์เบอร์รี","ซ่าเบาๆ","สีทับทิม"],"caffeine":"ไม่มี"},{"id":"butter-croissant","name":"ครัวซองต์เนยสด","en":"French Butter Croissant","cat":"bakery","rec":true,"img":"croissant","variants":[{"t":"bakery","p":40,"ref":45,"oz":"1 ชิ้น","kcal":280}],"desc":"แป้งพับชั้นด้วยเนยสดแท้ อบจนเปลือกนอกกรอบสีเหลืองทองอำพัน ด้านในเป็นโพรงรวงผึ้งนุ่มฉ่ำกลิ่นเนยหอมฟุ้ง","notes":["เนยสดแท้","กรอบนอกนุ่มใน","อบใหม่"],"pairId":"latte"},{"id":"almond-croissant","name":"ครัวซองต์อัลมอนด์","en":"Almond Croissant","cat":"bakery","rec":false,"img":"almond_croissant","variants":[{"t":"bakery","p":50,"ref":55,"oz":"1 ชิ้น","kcal":360}],"desc":"ครัวซองต์เนยสดสอดไส้ครีมอัลมอนด์หอมมัน โรยหน้าด้วยอัลมอนด์สไลซ์อบกรอบและไอซิ่งบางๆ","notes":["อัลมอนด์อบ","ไส้ครีมนุ่ม","หอมมัน"],"pairId":"black-coffee"},{"id":"choc-danish","name":"เดนิชช็อกโกแลต","en":"Pain au Chocolat","cat":"bakery","rec":false,"img":"choc_danish","variants":[{"t":"bakery","p":45,"ref":50,"oz":"1 ชิ้น","kcal":310}],"desc":"แป้งพัฟเนยหอมกรอบห่อแท่งดาร์กช็อกโกแลตแท้ด้านใน เมื่ออุ่นร้อนช็อกโกแลตจะละลายเยิ้มกำลังดี","notes":["ดาร์กช็อกโกแลต","แป้งกรอบ","เข้มข้น"],"pairId":"thai-espresso"},{"id":"choc-fudge-cake","name":"เค้กช็อกโกแลตหน้านิ่ม","en":"Chocolate Fudge Cake","cat":"bakery","rec":true,"img":"choc_cake","variants":[{"t":"bakery","p":60,"ref":65,"oz":"1 ชิ้น","kcal":385}],"desc":"เนื้อสปันจ์ช็อกโกแลตนุ่มฟูสลับชั้นหน้าฟัดจ์เงาวับรสเข้มหวานพอดี ละลายในปากคู่กับกาแฟดำร้อนหรือเย็น","notes":["หน้านิ่มเงา","โกโก้เข้ม","นุ่มละมุน"],"pairId":"black-coffee"},{"id":"coconut-cake","name":"เค้กมะพร้าวอ่อน","en":"Young Coconut Cake","cat":"bakery","rec":false,"img":"coconut_cake","variants":[{"t":"bakery","p":65,"ref":70,"oz":"1 ชิ้น","kcal":340}],"desc":"เค้กชิฟฟ่อนเนื้อเบานุ่ม สลับชั้นครีมสดหอมละมุนและเนื้อมะพร้าวอ่อนหวานธรรมชาติ ทานเพลินไม่เลี่ยน","notes":["มะพร้าวอ่อน","ครีมสดเบา","หวานพอดี"],"pairId":"green-tea-latte"},{"id":"fudge-brownie","name":"บราวนี่ช็อกโกแลต","en":"Dark Fudge Brownie","cat":"bakery","rec":false,"img":"brownie","variants":[{"t":"bakery","p":40,"ref":45,"oz":"1 ชิ้น","kcal":290}],"desc":"บราวนี่เนื้อหนึบฉ่ำหน้าฟิล์มบางกรอบ อัดแน่นด้วยช็อกโกแลตเข้มข้น ตัดรสได้ดีเยี่ยมกับอเมริกาโน่เย็น","notes":["เนื้อหนึบ","หน้าฟิล์ม","เข้มข้น"],"pairId":"black-honey-lime"},{"id":"choc-chip-cookie","name":"คุกกี้ช็อกโกแลตชิป","en":"Choc Chip Cookie","cat":"bakery","rec":false,"img":"cookie","variants":[{"t":"bakery","p":30,"ref":35,"oz":"1 ชิ้น","kcal":225}],"desc":"คุกกี้เนยน้ำตาลทรายแดงหอมคาราเมล กรอบขอบนุ่มกลาง สอดแทรกดาร์กช็อกโกแลตชิปเต็มคำ","notes":["กรอบขอบนุ่มกลาง","ช็อกชิป","ทานง่าย"],"pairId":"fresh-milk"},{"id":"ham-cheese-croissant","name":"ครัวซองต์แฮมชีส","en":"Ham & Cheese Croissant","cat":"bakery","rec":false,"img":"ham_cheese","variants":[{"t":"bakery","p":55,"ref":60,"oz":"1 ชิ้น","kcal":345}],"desc":"ครัวซองต์เนยสดหอมกรอบสอดไส้แฮมคุณภาพและชีสเชดดาร์ อุ่นร้อนจนชีสเยิ้ม เติมพลังช่วงเช้าได้อย่างดี","notes":["คาวหอมชีส","อิ่มพอดี","มื้อเช้า"],"pairId":"thai-espresso"}];
 
+
 const CATS = [
   { id: "all", label: "ทั้งหมด" },
   { id: "rec", label: "แนะนำ" },
@@ -2445,6 +2492,7 @@ const SWEET_LEVELS = [
 ];
 
 const PAGE_ORDER = ["home", "menu", "search"];
+const IS_FINE_POINTER = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
 const state = {
   page: "home",
@@ -2462,6 +2510,27 @@ const state = {
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
+
+/* One-time lightweight canvas grain tile (replaces heavy live SVG feTurbulence) */
+(function initGrain() {
+  try {
+    const c = document.createElement("canvas");
+    c.width = 128;
+    c.height = 128;
+    const ctx = c.getContext("2d", { alpha: true });
+    const img = ctx.createImageData(128, 128);
+    const d = img.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const v = (Math.random() * 255) | 0;
+      d[i] = v;
+      d[i + 1] = v;
+      d[i + 2] = v;
+      d[i + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+    $("#grainLayer").style.backgroundImage = `url(${c.toDataURL("image/png")})`;
+  } catch {}
+})();
 
 let toastTimer = null;
 function showToast(msg) {
@@ -2549,7 +2618,7 @@ function navigateTo(targetPage, opts = {}) {
       p.classList.toggle("active", p.dataset.page === state.page);
     });
     pageTransitionTimer = null;
-  }, 540);
+  }, 420);
 
   window.scrollTo({ top: 0, behavior: "instant" });
   updateNavIndicators();
@@ -2559,7 +2628,7 @@ function navigateTo(targetPage, opts = {}) {
   } else if (targetPage === "search") {
     renderSearchResults();
     if (opts.focusSearch !== false) {
-      setTimeout(() => $("#searchInput").focus(), 220);
+      setTimeout(() => $("#searchInput").focus(), 200);
     }
   }
 }
@@ -2603,6 +2672,7 @@ function countForCat(id) {
 
 function renderCats() {
   const track = $("#catTrack");
+  const frag = document.createDocumentFragment();
   CATS.forEach((c) => {
     const btn = document.createElement("button");
     btn.type = "button";
@@ -2616,8 +2686,9 @@ function renderCats() {
       updateCatActive();
       renderMenu();
     });
-    track.appendChild(btn);
+    frag.appendChild(btn);
   });
+  track.appendChild(frag);
   requestAnimationFrame(moveCatIndicator);
 }
 
@@ -2647,7 +2718,7 @@ function moveCatIndicator() {
 function renderRecRail() {
   const rail = $("#recRail");
   const picks = MENU.filter((m) => m.rec);
-  rail.innerHTML = "";
+  const frag = document.createDocumentFragment();
   picks.forEach((item) => {
     const el = document.createElement("button");
     el.type = "button";
@@ -2656,7 +2727,7 @@ function renderRecRail() {
     const minR = itemMinRef(item);
     el.innerHTML = `
       <div class="rec-card-img">
-        <img src="${IMAGES[item.img]}" alt="${item.name}" loading="lazy">
+        <img src="${IMAGES[item.img]}" alt="${item.name}" loading="lazy" decoding="async">
       </div>
       <div class="rec-card-body">
         <h3>${item.name}</h3>
@@ -2670,14 +2741,17 @@ function renderRecRail() {
       state.contextList = picks;
       openSheet(item.id);
     });
-    rail.appendChild(el);
+    frag.appendChild(el);
   });
+  rail.innerHTML = "";
+  rail.appendChild(frag);
 }
 
 function createMenuCard(item, idx, listRef) {
   const card = document.createElement("article");
   card.className = "menu-card glass-surface spot-host pressable";
-  card.style.animationDelay = `${Math.min(idx * 24, 300)}ms`;
+  // Cap stagger delay so cards settle quickly at 120Hz without prolonged GPU layer churn
+  card.style.animationDelay = `${Math.min(idx * 16, 180)}ms`;
   card.setAttribute("role", "button");
   card.setAttribute("tabindex", "0");
   const minP = itemMinPrice(item);
@@ -2687,7 +2761,7 @@ function createMenuCard(item, idx, listRef) {
 
   card.innerHTML = `
     <div class="card-media">
-      <img src="${IMAGES[item.img]}" alt="${item.name}" loading="lazy">
+      <img src="${IMAGES[item.img]}" alt="${item.name}" loading="lazy" decoding="async">
       ${item.rec ? '<span class="card-badge">แนะนำ</span>' : ""}
     </div>
     <div class="card-body">
@@ -2756,7 +2830,9 @@ function renderMenu() {
     return;
   }
 
-  list.forEach((item, idx) => grid.appendChild(createMenuCard(item, idx, list)));
+  const frag = document.createDocumentFragment();
+  list.forEach((item, idx) => frag.appendChild(createMenuCard(item, idx, list)));
+  grid.appendChild(frag);
 }
 
 function renderSearchResults() {
@@ -2796,7 +2872,9 @@ function renderSearchResults() {
     return;
   }
 
-  list.forEach((item, idx) => grid.appendChild(createMenuCard(item, idx, list)));
+  const frag = document.createDocumentFragment();
+  list.forEach((item, idx) => frag.appendChild(createMenuCard(item, idx, list)));
+  grid.appendChild(frag);
 }
 
 function resetFilters() {
@@ -2814,7 +2892,7 @@ let spotTimer = null;
 
 function renderSpotlightDots() {
   const box = $("#spotlightDots");
-  box.innerHTML = "";
+  const frag = document.createDocumentFragment();
   spotlightItems.forEach((it, idx) => {
     const d = document.createElement("button");
     d.type = "button";
@@ -2825,8 +2903,10 @@ function renderSpotlightDots() {
       updateSpotlight();
       restartSpotTimer();
     });
-    box.appendChild(d);
+    frag.appendChild(d);
   });
+  box.innerHTML = "";
+  box.appendChild(frag);
 }
 
 function updateSpotlight() {
@@ -2837,7 +2917,7 @@ function updateSpotlight() {
     img.src = IMAGES[item.img];
     img.alt = item.name;
     img.style.opacity = "1";
-  }, 120);
+  }, 100);
   $("#spotlightName").textContent = item.name;
   $("#spotlightEn").textContent = item.en;
   $("#spotlightPrice").textContent = `฿${itemMinPrice(item)}`;
@@ -2848,7 +2928,7 @@ function updateSpotlight() {
 function restartSpotTimer() {
   clearInterval(spotTimer);
   spotTimer = setInterval(() => {
-    if (state.activeItem || state.page !== "home") return;
+    if (state.activeItem || state.page !== "home" || document.hidden) return;
     state.spotIdx = (state.spotIdx + 1) % spotlightItems.length;
     updateSpotlight();
   }, 5400);
@@ -2863,14 +2943,16 @@ function openSheet(id) {
   state.activeSweet = typeof item.sweetDefault === "number" ? item.sweetDefault : 75;
   populateSheet();
   const sheet = $("#detailSheet");
-  sheet.style.animation = "";
+  const backdrop = $("#sheetBackdrop");
+  sheet.style.animation = "none";
   sheet.style.transform = "";
   sheet.style.transition = "";
-  const backdrop = $("#sheetBackdrop");
   backdrop.classList.remove("open");
-  void backdrop.offsetWidth; // restart spring animation crisply
-  backdrop.classList.add("open");
-  document.body.classList.add("modal-open");
+  requestAnimationFrame(() => {
+    sheet.style.animation = "";
+    backdrop.classList.add("open");
+    document.body.classList.add("modal-open");
+  });
 }
 
 function closeSheet() {
@@ -2924,6 +3006,7 @@ function renderSegControl(item) {
   const wrap = $("#segControl");
   wrap.innerHTML = '<span class="seg-slider" id="segSlider"></span>';
   wrap.style.gridTemplateColumns = `repeat(${item.variants.length}, minmax(0, 1fr))`;
+  const frag = document.createDocumentFragment();
   item.variants.forEach((v, idx) => {
     const b = document.createElement("button");
     b.type = "button";
@@ -2935,8 +3018,9 @@ function renderSegControl(item) {
       moveSegSlider();
       updateSheetDynamicValues();
     });
-    wrap.appendChild(b);
+    frag.appendChild(b);
   });
+  wrap.appendChild(frag);
   requestAnimationFrame(moveSegSlider);
 }
 
@@ -2950,7 +3034,7 @@ function moveSegSlider() {
 
 function renderSweetGrid() {
   const grid = $("#sweetGrid");
-  grid.innerHTML = "";
+  const frag = document.createDocumentFragment();
   SWEET_LEVELS.forEach((s) => {
     const b = document.createElement("button");
     b.type = "button";
@@ -2961,8 +3045,10 @@ function renderSweetGrid() {
       $$("#sweetGrid .sweet-btn").forEach((el) => el.classList.toggle("active", el.textContent === `${s.pct}%`));
       updateSheetDynamicValues();
     });
-    grid.appendChild(b);
+    frag.appendChild(b);
   });
+  grid.innerHTML = "";
+  grid.appendChild(frag);
 }
 
 function updateSheetDynamicValues() {
@@ -2978,7 +3064,7 @@ function updateSheetDynamicValues() {
       sImg.src = IMAGES[imgKey];
       sImg.alt = item.name;
       sImg.style.opacity = "1";
-    }, 80);
+    }, 70);
   }
   $("#sheetPrice").textContent = `฿${v.p}`;
   $("#sheetRef").innerHTML = `<s>฿${v.ref}</s> ถูกกว่าเมนูเทียบเคียง ฿${v.ref - v.p}`;
@@ -2992,7 +3078,7 @@ function updateSheetDynamicValues() {
     const est = item.sweetDefault === 0 && sw.pct === 0 ? v.kcal : Math.round(v.kcal * sw.mult);
     $("#tempLabel").textContent = `${TEMP_TH[v.t]} · ${v.oz}`;
     $("#sweetLabel").textContent = `${sw.pct}% (${sw.name})`;
-    $("#sweetFill").style.width = `${(sw.pct / 125) * 100}%`;
+    $("#sweetFill").style.transform = `scaleX(${Math.max(0.02, sw.pct / 125)})`;
     $("#sweetNote").textContent = sw.note + (item.sweetDefault === sw.pct ? " · ระดับแนะนำสำหรับเมนูนี้" : "");
     $("#sheetKcal").textContent = `ประมาณ ${est} kcal`;
   }
@@ -3011,7 +3097,7 @@ function spawnRipple(host, clientX, clientY) {
   const rect = host.getBoundingClientRect();
   const x = clientX - rect.left;
   const y = clientY - rect.top;
-  const size = Math.max(rect.width, rect.height) * 2.05;
+  const size = Math.max(rect.width, rect.height) * 2.0;
   const rip = document.createElement("span");
   rip.className = "liquid-ripple";
   rip.style.width = `${size}px`;
@@ -3031,75 +3117,65 @@ function spawnAmbientWave(clientX, clientY) {
   w.addEventListener("animationend", () => w.remove(), { once: true });
 }
 
-/* 120Hz GPU pointer tracking */
-let activeSpot = null;
-const aura = $("#cursor-aura");
-let auraRaf = 0;
-let lastPX = -999, lastPY = -999;
+/* 120Hz GPU pointer tracking — ONLY attached for fine mouse pointers (zero overhead on mobile touch scrolling) */
+if (IS_FINE_POINTER) {
+  let activeSpot = null;
+  const aura = $("#cursor-aura");
+  let pointerRaf = 0;
+  let lastPX = -999, lastPY = -999, lastTarget = null;
 
-document.addEventListener("pointermove", (e) => {
-  if (e.pointerType === "mouse") {
+  document.addEventListener("pointermove", (e) => {
+    if (e.pointerType !== "mouse") return;
     lastPX = e.clientX;
     lastPY = e.clientY;
-    if (!auraRaf) {
-      auraRaf = requestAnimationFrame(() => {
-        aura.style.transform = `translate3d(${lastPX}px, ${lastPY}px, 0)`;
-        aura.style.opacity = "1";
-        auraRaf = 0;
-      });
-    }
-  }
-  const host = e.target.closest(".spot-host");
-  if (activeSpot && activeSpot !== host) {
-    activeSpot.style.setProperty("--spot-o", "0");
-    activeSpot.style.setProperty("--spot-s", "0.94");
-    activeSpot = null;
-  }
-  if (host) {
-    const rect = host.getBoundingClientRect();
-    host.style.setProperty("--mx", `${e.clientX - rect.left}px`);
-    host.style.setProperty("--my", `${e.clientY - rect.top}px`);
-    host.style.setProperty("--spot-o", "1");
-    host.style.setProperty("--spot-s", "1");
-    activeSpot = host;
-  }
-}, { passive: true });
+    lastTarget = e.target;
+    if (pointerRaf) return;
+    pointerRaf = requestAnimationFrame(() => {
+      aura.style.transform = `translate3d(${lastPX}px, ${lastPY}px, 0)`;
+      aura.style.opacity = "1";
+      const host = lastTarget && lastTarget.closest ? lastTarget.closest(".spot-host") : null;
+      if (activeSpot && activeSpot !== host) {
+        activeSpot.style.setProperty("--spot-o", "0");
+        activeSpot.style.setProperty("--spot-s", "0.94");
+        activeSpot = null;
+      }
+      if (host) {
+        const rect = host.getBoundingClientRect();
+        host.style.setProperty("--mx", `${lastPX - rect.left}px`);
+        host.style.setProperty("--my", `${lastPY - rect.top}px`);
+        host.style.setProperty("--spot-o", "1");
+        host.style.setProperty("--spot-s", "1");
+        activeSpot = host;
+      }
+      pointerRaf = 0;
+    });
+  }, { passive: true });
 
-document.addEventListener("pointerleave", () => {
-  aura.style.opacity = "0";
-  if (activeSpot) {
-    activeSpot.style.setProperty("--spot-o", "0");
-    activeSpot.style.setProperty("--spot-s", "0.94");
-    activeSpot = null;
-  }
-});
+  document.addEventListener("pointerleave", () => {
+    aura.style.opacity = "0";
+    if (activeSpot) {
+      activeSpot.style.setProperty("--spot-o", "0");
+      activeSpot.style.setProperty("--spot-s", "0.94");
+      activeSpot = null;
+    }
+  });
+}
 
 document.addEventListener("pointerdown", (e) => {
   const host = e.target.closest(".spot-host");
   if (host) {
-    const rect = host.getBoundingClientRect();
-    host.style.setProperty("--mx", `${e.clientX - rect.left}px`);
-    host.style.setProperty("--my", `${e.clientY - rect.top}px`);
-    host.style.setProperty("--spot-o", "1");
-    host.style.setProperty("--spot-s", "1.03");
     spawnRipple(host, e.clientX, e.clientY);
-    if (e.pointerType !== "mouse") {
-      setTimeout(() => {
-        host.style.setProperty("--spot-o", "0");
-        host.style.setProperty("--spot-s", "0.94");
-      }, 420);
-    } else {
-      setTimeout(() => host.style.setProperty("--spot-s", "1"), 220);
-    }
   } else {
     spawnAmbientWave(e.clientX, e.clientY);
   }
 }, { passive: true });
 
-/* iOS rubber-band drag-to-dismiss with velocity & spring snap-back */
+/* iOS rubber-band drag-to-dismiss with rAF batching */
 let touchStartY = 0;
 let touchStartTime = 0;
 let draggingSheet = false;
+let dragRaf = 0;
+let latestRawDy = 0;
 const sheetEl = $("#detailSheet");
 
 sheetEl.addEventListener("touchstart", (e) => {
@@ -3110,57 +3186,82 @@ sheetEl.addEventListener("touchstart", (e) => {
   touchStartTime = performance.now();
   draggingSheet = true;
   sheetEl.style.animation = "none";
+  sheetEl.style.willChange = "transform";
 }, { passive: true });
 
 sheetEl.addEventListener("touchmove", (e) => {
   if (!draggingSheet) return;
-  const rawDy = e.touches[0].clientY - touchStartY;
-  let dy;
-  if (rawDy < 0) {
-    // rubber-band resistance when pulling upward
-    dy = -Math.pow(-rawDy, 0.72) * 1.4;
-  } else {
-    dy = rawDy;
-  }
-  const scale = rawDy > 0 ? Math.max(0.95, 1 - rawDy / 2400) : 1 + Math.min(0.018, -rawDy / 1400);
-  sheetEl.style.transition = "none";
-  sheetEl.style.transform = `translate3d(0, ${dy}px, 0) scale(${scale})`;
+  latestRawDy = e.touches[0].clientY - touchStartY;
+  if (dragRaf) return;
+  dragRaf = requestAnimationFrame(() => {
+    const rawDy = latestRawDy;
+    const dy = rawDy < 0 ? -Math.pow(-rawDy, 0.72) * 1.4 : rawDy;
+    const scale = rawDy > 0 ? Math.max(0.95, 1 - rawDy / 2400) : 1 + Math.min(0.018, -rawDy / 1400);
+    sheetEl.style.transition = "none";
+    sheetEl.style.transform = `translate3d(0, ${dy}px, 0) scale(${scale})`;
+    dragRaf = 0;
+  });
 }, { passive: true });
 
 sheetEl.addEventListener("touchend", (e) => {
   if (!draggingSheet) return;
   draggingSheet = false;
+  if (dragRaf) {
+    cancelAnimationFrame(dragRaf);
+    dragRaf = 0;
+  }
   const rawDy = e.changedTouches[0].clientY - touchStartY;
   const dt = Math.max(16, performance.now() - touchStartTime);
   const velocity = rawDy / dt;
   if (rawDy > 105 || (rawDy > 48 && velocity > 0.55)) {
-    sheetEl.style.transition = "transform 0.30s cubic-bezier(0.32, 0, 0.67, 0)";
+    sheetEl.style.transition = "transform 0.28s cubic-bezier(0.32, 0, 0.67, 0)";
     sheetEl.style.transform = "translate3d(0, 108%, 0) scale(0.95)";
-    setTimeout(closeSheet, 260);
+    setTimeout(() => {
+      sheetEl.style.willChange = "auto";
+      closeSheet();
+    }, 250);
   } else {
-    sheetEl.style.transition = "transform 0.52s cubic-bezier(0.28, 1.32, 0.42, 1)";
+    sheetEl.style.transition = "transform 0.44s cubic-bezier(0.28, 1.28, 0.42, 1)";
     sheetEl.style.transform = "translate3d(0, 0, 0) scale(1)";
+    setTimeout(() => {
+      if (!draggingSheet) sheetEl.style.willChange = "auto";
+    }, 460);
   }
 });
 
+/* Clean scroll parallax on wrapper nodes (no longer conflicts with CSS @keyframes on .orb!) */
+const orbWrap1 = $("#orbWrap1");
+const orbWrap2 = $("#orbWrap2");
+const orbWrap3 = $("#orbWrap3");
+const topNavEl = $("#topNav");
 let scrollRaf = 0;
+let lastCondensed = false;
+
 window.addEventListener("scroll", () => {
   if (scrollRaf) return;
   scrollRaf = requestAnimationFrame(() => {
     const y = window.scrollY;
-    $("#topNav").classList.toggle("condensed", y > 44);
-    $("#orb1").style.transform = `translate3d(0, ${y * 0.06}px, 0)`;
-    $("#orb2").style.transform = `translate3d(0, ${y * -0.05}px, 0)`;
-    $("#orb3").style.transform = `translate3d(0, ${y * 0.04}px, 0)`;
+    const shouldCondense = y > 44;
+    if (shouldCondense !== lastCondensed) {
+      lastCondensed = shouldCondense;
+      topNavEl.classList.toggle("condensed", shouldCondense);
+    }
+    orbWrap1.style.transform = `translate3d(0, ${(y * 0.05).toFixed(1)}px, 0)`;
+    orbWrap2.style.transform = `translate3d(0, ${(y * -0.04).toFixed(1)}px, 0)`;
+    orbWrap3.style.transform = `translate3d(0, ${(y * 0.03).toFixed(1)}px, 0)`;
     scrollRaf = 0;
   });
 }, { passive: true });
 
+let resizeTimer = null;
 window.addEventListener("resize", () => {
-  updateNavIndicators();
-  moveCatIndicator();
-  if (state.activeItem) moveSegSlider();
-});
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    updateNavIndicators();
+    moveCatIndicator();
+    if (state.activeItem) moveSegSlider();
+  }, 80);
+}, { passive: true });
 
 /* Wire Navigation */
 $("#brandHome").addEventListener("click", (e) => {
@@ -3185,11 +3286,13 @@ $("#viewAllMenuBtn").addEventListener("click", () => {
 });
 $("#heroSearchBtn").addEventListener("click", () => navigateTo("search"));
 
-/* Search listeners */
+/* Debounced search listeners for smooth typing */
+let searchDebounce = null;
 $("#searchInput").addEventListener("input", (e) => {
   state.query = e.target.value;
   $("#searchClear").classList.toggle("show", state.query.length > 0);
-  renderSearchResults();
+  clearTimeout(searchDebounce);
+  searchDebounce = setTimeout(renderSearchResults, 90);
 });
 $("#searchClear").addEventListener("click", () => {
   state.query = "";
